@@ -1499,6 +1499,7 @@
       customParts.paintMats = [];
 
       const model = gltf.scene;
+      const rawWheelNodes = [];
       model.traverse((obj) => {
         const lowerName = (obj.name || '').toLowerCase();
 
@@ -1512,7 +1513,7 @@
           customParts.trunk = obj;
         }
         if (lowerName === 'wheels_285' || lowerName === 'wheels_001_293' || lowerName.startsWith('wheel_')) {
-          customParts.wheels.push(obj);
+          rawWheelNodes.push(obj);
         }
 
         if (obj.isMesh) {
@@ -1549,6 +1550,46 @@
       customCarGroup.rotation.y = 0;
       customCarGroup.add(model);
       customCarModel = model;
+
+      // Atualiza matrizes globais para calcular o centro geométrico real de cada eixo de roda
+      customCarGroup.updateMatrixWorld(true);
+      const finalCarSize = scaledBox.getSize(new THREE.Vector3());
+      const wheelAxleAxis = finalCarSize.z >= finalCarSize.x ? 'x' : 'z';
+
+      // Evita duplicar nós quando um pai e um filho correspondem ao filtro de rodas
+      const uniqueWheelNodes = rawWheelNodes.filter((node) => {
+        let parent = node.parent;
+        while (parent) {
+          if (rawWheelNodes.includes(parent)) return false;
+          parent = parent.parent;
+        }
+        return true;
+      });
+
+      // Cria um pivô no centro exato de cada roda/eixo para girar sem sair do cubo
+      uniqueWheelNodes.forEach((wheelNode) => {
+        const wheelBox = new THREE.Box3().setFromObject(wheelNode);
+        if (wheelBox.isEmpty()) return;
+
+        const wheelSize = wheelBox.getSize(new THREE.Vector3());
+        const spanAlongCar = wheelAxleAxis === 'x' ? wheelSize.z : wheelSize.x;
+        if (spanAlongCar > wheelSize.y * 1.6) return;
+
+        const centerWorld = wheelBox.getCenter(new THREE.Vector3());
+        const centerLocal = customCarGroup.worldToLocal(centerWorld.clone());
+
+        const pivot = new THREE.Group();
+        pivot.name = `wheel_pivot_${wheelNode.name}`;
+        pivot.position.copy(centerLocal);
+        pivot.userData.axleAxis = wheelAxleAxis;
+        pivot.userData.radius = Math.max(0.2, wheelSize.y * 0.5);
+
+        customCarGroup.add(pivot);
+        pivot.updateMatrixWorld(true);
+        pivot.attach(wheelNode);
+
+        customParts.wheels.push(pivot);
+      });
 
       // Oculta o carro geométrico de fallback e ativa o Tesla Model 3
       carGroup.visible = false;
@@ -2779,7 +2820,11 @@
       if (Math.abs(linearMetersPerSec) > 0.05) {
         const wheelAngularVel = linearMetersPerSec / 0.34;
         wheels.forEach(w => { w.rotation.x += wheelAngularVel * dt; });
-        customParts.wheels.forEach(w => { w.rotation.x += wheelAngularVel * dt; });
+        customParts.wheels.forEach((pivot) => {
+          const axis = pivot.userData.axleAxis || 'x';
+          const radius = pivot.userData.radius || 0.34;
+          pivot.rotation[axis] += (linearMetersPerSec / radius) * dt;
+        });
 
         dashes.forEach(d => {
           d.position.z -= linearMetersPerSec * dt;
