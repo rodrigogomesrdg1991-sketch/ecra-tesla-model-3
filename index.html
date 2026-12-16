@@ -188,6 +188,25 @@
       </div>
 
       <!-- Botões Flutuantes Projetados em 3D sobre o Veículo (Visíveis no Modo P / Three.js) -->
+      <div id="car-3d-pills-layer" class="absolute inset-0 pointer-events-none z-20 transition-opacity duration-300">
+        <!-- Frunk -->
+        <button id="pill-frunk" onclick="toggleFrunk()" class="car-3d-pill pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 text-[11px] font-semibold hover:scale-105 active:scale-95">
+          <span id="dot-frunk" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+          <span id="label-frunk">Frunk</span>
+        </button>
+
+        <!-- Porta-malas -->
+        <button id="pill-trunk" onclick="toggleTrunk()" class="car-3d-pill pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 text-[11px] font-semibold hover:scale-105 active:scale-95">
+          <span id="dot-trunk" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+          <span id="label-trunk">Porta-malas</span>
+        </button>
+
+        <!-- Porta de Carregamento -->
+        <button id="pill-charge" onclick="toggleChargePort()" class="car-3d-pill pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 p-2 rounded-full shadow-lg hover:scale-105 active:scale-95" title="Porta de Carregamento">
+          <svg id="icon-charge-pill" class="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-200 transition-colors" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+          </svg>
+        </button>
 
         <!-- Travar / Destravar -->
         <button id="pill-lock" onclick="toggleLock()" class="car-3d-pill pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 p-2 rounded-full shadow-lg hover:scale-105 active:scale-95" title="Travar / Destravar">
@@ -230,6 +249,29 @@
 
           <div class="flex items-center gap-2">
             <!-- Botão Autopilot / Autosteer -->
+            <button id="btn-autopilot" onclick="toggleAutopilot()" title="Piloto Automático (Autosteer)" class="w-9 h-9 rounded-full glass-panel bg-white/80 dark:bg-zinc-800/80 border border-zinc-300/80 dark:border-zinc-700 flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:scale-105 transition-all shadow-sm">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="2.2"></circle>
+                <path d="M12 14.2V21M3.5 10h17"></path>
+              </svg>
+            </button>
+
+            <!-- Indicador de Faróis Ativos -->
+            <div id="headlight-badge" title="Faróis acesos" class="hidden w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-500 border border-emerald-500/40 items-center justify-center shadow-sm">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M14 6a6 6 0 0 1 0 12h-2a6 6 0 0 1 0-12h2z"></path>
+                <path d="M5 9h3M4 12h4M5 15h3"></path>
+              </svg>
+            </div>
+
+            <!-- Placa de Limite de Velocidade -->
+            <div class="w-9 h-9 rounded-full bg-white text-zinc-900 border-[3px] border-red-600 flex items-center justify-center text-xs font-bold shadow-sm">
+              60
+            </div>
+          </div>
+        </div>
+
         <!-- Seletor de Visualização 3D (Fiat Fiorino Sketchfab <-> Pista Three.js) -->
         <div id="orbit-hint" class="pointer-events-auto flex flex-wrap items-center gap-1.5 mt-0.5">
           <div class="inline-flex items-center p-0.5 rounded-full glass-panel bg-white/80 dark:bg-zinc-900/80 border border-zinc-300/80 dark:border-zinc-700/80 shadow-sm">
@@ -253,13 +295,13 @@
 
         <!-- Atalhos Rápidos da Fiat Fiorino (Visíveis em P no modo Sketchfab) -->
         <div id="fiorino-quick-bar" class="pointer-events-auto flex items-center justify-center gap-2">
-          <button onclick="toggleFrunk()" class="glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md hover:scale-105 active:scale-95 transition-all">
+          <button id="btn-quick-frunk" onclick="toggleFrunk()" class="glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md hover:scale-105 active:scale-95 transition-all">
             Capô
           </button>
-          <button onclick="toggleTrunk()" class="glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md hover:scale-105 active:scale-95 transition-all">
+          <button id="btn-quick-trunk" onclick="toggleTrunk()" class="glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md hover:scale-105 active:scale-95 transition-all">
             Baú Traseiro
           </button>
-          <button onclick="toggleLock()" class="glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md hover:scale-105 active:scale-95 transition-all">
+          <button id="btn-quick-lock" onclick="toggleLock()" class="glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md hover:scale-105 active:scale-95 transition-all">
             Travar
           </button>
         </div>
@@ -1105,6 +1147,7 @@
     const pillsLayer = document.getElementById('car-3d-pills-layer');
 
     function update3DPills() {
+      if (!pillsLayer) return;
       const showPills = state.gear === 'P' && state.viewMode === 'threejs';
       pillsLayer.style.opacity = showPills ? '1' : '0';
       pillsLayer.style.pointerEvents = 'none';
@@ -1566,22 +1609,39 @@
 
     window.toggleFrunk = (silent = false) => {
       state.frunkOpen = !state.frunkOpen;
-      document.getElementById('dot-frunk').className = state.frunkOpen ? 'w-1.5 h-1.5 rounded-full bg-blue-500' : 'w-1.5 h-1.5 rounded-full bg-zinc-400';
-      document.getElementById('label-frunk').textContent = state.frunkOpen ? 'Frunk Aberto' : 'Frunk';
-      if (!silent) showToast(state.frunkOpen ? 'Frunk aberto' : 'Frunk fechado');
+      const dot = document.getElementById('dot-frunk');
+      const label = document.getElementById('label-frunk');
+      const quickBtn = document.getElementById('btn-quick-frunk');
+      if (dot) dot.className = state.frunkOpen ? 'w-1.5 h-1.5 rounded-full bg-blue-500' : 'w-1.5 h-1.5 rounded-full bg-zinc-400';
+      if (label) label.textContent = state.frunkOpen ? 'Frunk Aberto' : 'Frunk';
+      if (quickBtn) {
+        quickBtn.textContent = state.frunkOpen ? 'Capô Aberto' : 'Capô';
+        quickBtn.classList.toggle('ring-2', state.frunkOpen);
+        quickBtn.classList.toggle('ring-blue-500', state.frunkOpen);
+      }
+      if (!silent) showToast(state.frunkOpen ? 'Capô aberto' : 'Capô fechado');
     };
 
     window.toggleTrunk = (silent = false) => {
       state.trunkOpen = !state.trunkOpen;
-      document.getElementById('dot-trunk').className = state.trunkOpen ? 'w-1.5 h-1.5 rounded-full bg-blue-500' : 'w-1.5 h-1.5 rounded-full bg-zinc-400';
-      document.getElementById('label-trunk').textContent = state.trunkOpen ? 'Aberto' : 'Porta-malas';
-      if (!silent) showToast(state.trunkOpen ? 'Porta-malas aberto' : 'Porta-malas fechado');
+      const dot = document.getElementById('dot-trunk');
+      const label = document.getElementById('label-trunk');
+      const quickBtn = document.getElementById('btn-quick-trunk');
+      if (dot) dot.className = state.trunkOpen ? 'w-1.5 h-1.5 rounded-full bg-blue-500' : 'w-1.5 h-1.5 rounded-full bg-zinc-400';
+      if (label) label.textContent = state.trunkOpen ? 'Aberto' : 'Porta-malas';
+      if (quickBtn) {
+        quickBtn.textContent = state.trunkOpen ? 'Baú Aberto' : 'Baú Traseiro';
+        quickBtn.classList.toggle('ring-2', state.trunkOpen);
+        quickBtn.classList.toggle('ring-blue-500', state.trunkOpen);
+      }
+      if (!silent) showToast(state.trunkOpen ? 'Baú traseiro aberto' : 'Baú traseiro fechado');
     };
 
     window.toggleChargePort = (silent = false) => {
       state.chargePortOpen = !state.chargePortOpen;
       chargeLed.visible = state.chargePortOpen;
-      document.getElementById('icon-charge-pill').classList.toggle('text-emerald-500', state.chargePortOpen);
+      const icon = document.getElementById('icon-charge-pill');
+      if (icon) icon.classList.toggle('text-emerald-500', state.chargePortOpen);
       if (!silent) showToast(state.chargePortOpen ? 'Porta de carga aberta' : 'Porta de carga fechada');
     };
 
@@ -1589,8 +1649,12 @@
       state.locked = !state.locked;
       const pathLocked = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>';
       const pathUnlocked = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path>';
-      document.getElementById('icon-car-lock').innerHTML = state.locked ? pathLocked : pathUnlocked;
-      document.getElementById('icon-top-lock').innerHTML = state.locked ? pathLocked : pathUnlocked;
+      const iconCar = document.getElementById('icon-car-lock');
+      const iconTop = document.getElementById('icon-top-lock');
+      const quickLock = document.getElementById('btn-quick-lock');
+      if (iconCar) iconCar.innerHTML = state.locked ? pathLocked : pathUnlocked;
+      if (iconTop) iconTop.innerHTML = state.locked ? pathLocked : pathUnlocked;
+      if (quickLock) quickLock.textContent = state.locked ? 'Travar' : 'Destravado';
 
       // Piscada rápida dos faróis ao trancar/destrancar
       leftBeam.visible = true;
@@ -1625,6 +1689,7 @@
       rightBeam.visible = on;
       headlightMat.color.setHex(on ? 0xffffff : 0x64748b);
 
+      if (!badge) return;
       if (on) {
         badge.classList.remove('hidden');
         badge.classList.add('flex');
