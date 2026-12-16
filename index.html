@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Porsche — Interface 3D Estilo Tesla V12</title>
+  <title>Porsche 3D — Interface Estilo Tesla V12</title>
 
   <!-- Fonte Inter (estilo minimalista Tesla) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,7 +44,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <!-- Import Map para Three.js & OrbitControls via jsDelivr -->
+  <!-- Import Map para Three.js, OrbitControls, GLTFLoader, DRACOLoader & RoomEnvironment -->
   <script type="importmap">
     {
       "imports": {
@@ -127,6 +127,11 @@
       z-index: 25;
     }
 
+    /* Transição fluida do modo tela cheia V12 ao estacionar (P) */
+    #left-panel, #right-panel {
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+
     /* Scrollbar discreta */
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -156,41 +161,46 @@
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[9000] pointer-events-none flex flex-col items-center gap-2"></div>
 
   <!-- ===================================================================== -->
-  <!-- ÁREA PRINCIPAL: TELA DIVIDIDA (36% THREE.JS 3D | 64% MAPLIBRE 3D)     -->
+  <!-- ÁREA PRINCIPAL: TELA DIVIDIDA V12 (EXPANDIDA EM P | 36%/64% EM D)     -->
   <!-- ===================================================================== -->
   <main class="flex-1 flex flex-col md:flex-row overflow-hidden relative min-h-0">
 
     <!-- =================================================================== -->
-    <!-- PAINEL ESQUERDO (~36%): CENA 3D INTERATIVA EM THREE.JS              -->
+    <!-- PAINEL ESQUERDO: CENA 3D INTERATIVA EM THREE.JS (V12 CLEAN HUD)     -->
     <!-- =================================================================== -->
-    <section id="left-panel" class="w-full md:w-[36%] h-[48%] md:h-full bg-gradient-to-b from-zinc-200 via-zinc-100 to-zinc-300 dark:from-[#0f1116] dark:via-[#14171f] dark:to-[#0a0c10] border-b md:border-b-0 md:border-r border-zinc-300/80 dark:border-zinc-800/90 flex flex-col justify-between relative overflow-hidden z-10 transition-colors duration-300">
+    <section id="left-panel" class="w-full md:w-[62%] h-[48%] md:h-full bg-[#e2e6ee] dark:bg-[#0d0f14] border-b md:border-b-0 md:border-r border-zinc-300/70 dark:border-zinc-900 flex flex-col justify-between relative overflow-hidden z-10">
 
       <!-- Canvas Three.js Ocupando Todo o Fundo do Painel Esquerdo -->
       <div id="three-container" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
 
+      <!-- Alça Divisória V12 (Expandir / Recolher Visualização 3D) -->
+      <button id="btn-panel-expand" onclick="togglePanelExpand()" title="Expandir / Recolher Visualização 3D" class="hidden md:flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 z-40 w-3.5 h-16 rounded-full bg-zinc-900/15 dark:bg-white/15 hover:bg-zinc-900/30 dark:hover:bg-white/30 backdrop-blur-md transition-all group">
+        <span class="w-1 h-8 rounded-full bg-zinc-600/70 dark:bg-white/60 group-hover:bg-blue-500 transition-colors"></span>
+      </button>
+
       <!-- Botões Flutuantes Projetados em 3D sobre o Veículo (Visíveis no Modo P) -->
-      <div id="car-3d-pills-layer" class="absolute inset-0 pointer-events-none z-20 transition-opacity duration-300">
+      <div id="car-3d-pills-layer" class="absolute inset-0 pointer-events-none z-20 transition-opacity duration-300 overflow-hidden">
         <!-- Frunk -->
-        <button id="pill-frunk" onclick="toggleFrunk()" class="car-3d-pill pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 text-[11px] font-semibold hover:scale-105 active:scale-95">
+        <button id="pill-frunk" onclick="toggleFrunk()" class="car-3d-pill pointer-events-auto glass-panel bg-white/80 dark:bg-zinc-900/75 border border-zinc-300/60 dark:border-zinc-700/60 px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 text-[11px] font-medium hover:scale-105 active:scale-95 whitespace-nowrap">
           <span id="dot-frunk" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
           <span id="label-frunk">Frunk</span>
         </button>
 
         <!-- Porta-malas -->
-        <button id="pill-trunk" onclick="toggleTrunk()" class="car-3d-pill pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 text-[11px] font-semibold hover:scale-105 active:scale-95">
+        <button id="pill-trunk" onclick="toggleTrunk()" class="car-3d-pill pointer-events-auto glass-panel bg-white/80 dark:bg-zinc-900/75 border border-zinc-300/60 dark:border-zinc-700/60 px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 text-[11px] font-medium hover:scale-105 active:scale-95 whitespace-nowrap">
           <span id="dot-trunk" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
           <span id="label-trunk">Porta-malas</span>
         </button>
 
         <!-- Porta de Carregamento -->
-        <button id="pill-charge" onclick="toggleChargePort()" class="car-3d-pill pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 p-2 rounded-full shadow-lg hover:scale-105 active:scale-95" title="Porta de Carregamento">
+        <button id="pill-charge" onclick="toggleChargePort()" class="car-3d-pill pointer-events-auto glass-panel bg-white/80 dark:bg-zinc-900/75 border border-zinc-300/60 dark:border-zinc-700/60 p-2 rounded-full shadow-lg hover:scale-105 active:scale-95" title="Porta de Carregamento">
           <svg id="icon-charge-pill" class="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-200 transition-colors" viewBox="0 0 24 24" fill="currentColor">
             <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
           </svg>
         </button>
 
         <!-- Travar / Destravar -->
-        <button id="pill-lock" onclick="toggleLock()" class="car-3d-pill pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 p-2 rounded-full shadow-lg hover:scale-105 active:scale-95" title="Travar / Destravar">
+        <button id="pill-lock" onclick="toggleLock()" class="car-3d-pill pointer-events-auto glass-panel bg-white/80 dark:bg-zinc-900/75 border border-zinc-300/60 dark:border-zinc-700/60 p-2 rounded-full shadow-lg hover:scale-105 active:scale-95" title="Travar / Destravar">
           <svg id="icon-car-lock" class="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
@@ -199,38 +209,56 @@
       </div>
 
       <!-- ================================================================= -->
-      <!-- HUD SUPERIOR DO PAINEL ESQUERDO (Marchas, Velocímetro, Bateria)   -->
+      <!-- HUD SUPERIOR LIMPO TESLA V12 (Sem caixas + Barra Power/Regen)     -->
       <!-- ================================================================= -->
-      <div class="p-3 sm:p-4 flex flex-col gap-2 z-30 pointer-events-none">
-        <!-- Linha 1: Marchas P R N D + Bateria -->
+      <div class="px-4 pt-3 pb-2 sm:px-5 sm:pt-4 flex flex-col gap-1.5 z-30 pointer-events-none">
+        <!-- Linha 1: Marchas P R N D soltas + Bateria limpa -->
         <div class="flex items-center justify-between pointer-events-auto">
-          <div class="flex items-center gap-1 glass-panel bg-white/75 dark:bg-zinc-900/75 border border-zinc-200/70 dark:border-zinc-800/80 p-1 rounded-xl shadow-sm">
-            <button onclick="setGear('P')" id="gear-P" class="gear-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs sm:text-sm font-bold transition-all">P</button>
-            <button onclick="setGear('R')" id="gear-R" class="gear-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs sm:text-sm font-medium transition-all">R</button>
-            <button onclick="setGear('N')" id="gear-N" class="gear-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs sm:text-sm font-medium transition-all">N</button>
-            <button onclick="setGear('D')" id="gear-D" class="gear-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs sm:text-sm font-medium transition-all">D</button>
+          <div class="flex items-center gap-3.5">
+            <button onclick="setGear('P')" id="gear-P" class="gear-btn text-sm sm:text-base font-bold transition-all">P</button>
+            <button onclick="setGear('R')" id="gear-R" class="gear-btn text-sm sm:text-base font-medium transition-all">R</button>
+            <button onclick="setGear('N')" id="gear-N" class="gear-btn text-sm sm:text-base font-medium transition-all">N</button>
+            <button onclick="setGear('D')" id="gear-D" class="gear-btn text-sm sm:text-base font-medium transition-all">D</button>
           </div>
 
-          <!-- Bateria Clicável (% <-> km) -->
-          <button onclick="toggleBatteryUnit()" title="Clique para alternar entre % e autonomia" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl glass-panel bg-white/75 dark:bg-zinc-900/75 border border-zinc-200/70 dark:border-zinc-800/80 hover:border-blue-500/40 transition-colors shadow-sm">
+          <!-- Bateria Clicável (% <-> km) sem caixa -->
+          <button onclick="toggleBatteryUnit()" title="Clique para alternar entre % e autonomia" class="flex items-center gap-2 py-0.5 hover:opacity-80 transition-opacity">
             <span id="battery-text" class="text-xs sm:text-sm font-semibold tracking-tight tabular-nums">84%</span>
-            <div class="relative w-7 h-3.5 border border-zinc-500 dark:border-zinc-400 rounded-[4px] p-[1.5px] flex items-center">
-              <div id="battery-fill" class="h-full bg-emerald-500 rounded-[2px] transition-all duration-500" style="width: 84%;"></div>
-              <div class="absolute -right-[3.5px] top-1/2 -translate-y-1/2 w-[2.5px] h-1.5 bg-zinc-500 dark:bg-zinc-400 rounded-r-sm"></div>
+            <div class="relative w-7 h-3.5 border border-zinc-600 dark:border-zinc-400 rounded-[3px] p-[1.5px] flex items-center">
+              <div id="battery-fill" class="h-full bg-emerald-500 rounded-[1.5px] transition-all duration-500" style="width: 84%;"></div>
+              <div class="absolute -right-[3.5px] top-1/2 -translate-y-1/2 w-[2.5px] h-1.5 bg-zinc-600 dark:bg-zinc-400 rounded-r-sm"></div>
             </div>
           </button>
         </div>
 
+        <!-- Barra de Potência e Regeneração (Power/Regen Bar estilo Tesla) -->
+        <div class="w-full h-[3px] bg-zinc-400/25 dark:bg-zinc-700/40 rounded-full relative overflow-hidden my-0.5">
+          <!-- Centro divisor sutil -->
+          <div class="absolute left-1/2 top-0 bottom-0 w-px bg-zinc-500/40 z-10"></div>
+          <!-- Regeneração (cresce para esquerda em verde) -->
+          <div id="power-bar-neg" class="absolute right-1/2 top-0 bottom-0 bg-emerald-500 rounded-l-full transition-[width] duration-75" style="width: 0%;"></div>
+          <!-- Potência / Aceleração (cresce para direita em branco/grafite) -->
+          <div id="power-bar-pos" class="absolute left-1/2 top-0 bottom-0 bg-zinc-800 dark:bg-white rounded-r-full transition-[width] duration-75" style="width: 0%;"></div>
+        </div>
+
         <!-- Linha 2: Velocímetro Grande + Autopilot + Farol + Placa de Limite -->
-        <div class="flex items-center justify-between px-1 mt-0.5 pointer-events-auto">
+        <div class="flex items-center justify-between pt-0.5 pointer-events-auto">
           <div class="flex items-baseline gap-1.5">
-            <span id="speed-value" class="text-5xl sm:text-6xl font-light tracking-tighter tabular-nums leading-none drop-shadow-sm">0</span>
-            <span class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">km/h</span>
+            <span id="speed-value" class="text-5xl sm:text-6xl font-light tracking-tighter tabular-nums leading-none">0</span>
+            <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">km/h</span>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2.5">
+            <!-- Indicador de Faróis Ativos -->
+            <div id="headlight-badge" title="Faróis acesos" class="hidden w-7 h-7 rounded-full text-emerald-500 items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M14 6a6 6 0 0 1 0 12h-2a6 6 0 0 1 0-12h2z"></path>
+                <path d="M5 9h3M4 12h4M5 15h3"></path>
+              </svg>
+            </div>
+
             <!-- Botão Autopilot / Autosteer -->
-            <button id="btn-autopilot" onclick="toggleAutopilot()" title="Piloto Automático (Autosteer)" class="w-9 h-9 rounded-full glass-panel bg-white/80 dark:bg-zinc-800/80 border border-zinc-300/80 dark:border-zinc-700 flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:scale-105 transition-all shadow-sm">
+            <button id="btn-autopilot" onclick="toggleAutopilot()" title="Piloto Automático (Autosteer)" class="w-8 h-8 rounded-full bg-zinc-900/5 dark:bg-white/10 flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:scale-105 transition-all">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="9"></circle>
                 <circle cx="12" cy="12" r="2.2"></circle>
@@ -238,42 +266,22 @@
               </svg>
             </button>
 
-            <!-- Indicador de Faróis Ativos -->
-            <div id="headlight-badge" title="Faróis acesos" class="hidden w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-500 border border-emerald-500/40 items-center justify-center shadow-sm">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M14 6a6 6 0 0 1 0 12h-2a6 6 0 0 1 0-12h2z"></path>
-                <path d="M5 9h3M4 12h4M5 15h3"></path>
-              </svg>
-            </div>
-
             <!-- Placa de Limite de Velocidade -->
-            <div class="w-9 h-9 rounded-full bg-white text-zinc-900 border-[3px] border-red-600 flex items-center justify-center text-xs font-bold shadow-sm">
+            <div class="w-8 h-8 rounded-full bg-white text-zinc-900 border-[3px] border-red-600 flex items-center justify-center text-[11px] font-bold shadow-sm">
               60
             </div>
           </div>
         </div>
-
-        <!-- Controle do Modelo Porsche .GLB (Carregar local ou girar orientação) -->
-        <div id="orbit-hint" class="pointer-events-auto flex flex-wrap items-center gap-1.5 mt-0.5">
-          <input type="file" id="glb-file-input" accept=".glb,.gltf" class="hidden" onchange="handleGLBFile(event)" />
-          <button onclick="document.getElementById('glb-file-input').click()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-panel bg-white/80 dark:bg-zinc-900/80 border border-zinc-300/80 dark:border-zinc-700/80 text-[10px] font-semibold hover:border-blue-500/60 transition-all shadow-sm">
-            <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-            <span id="glb-status-label">Carregar porsche.glb</span>
-          </button>
-          <button id="btn-rotate-glb" onclick="rotateCustomCar()" title="Girar modelo 90° caso a frente esteja virada" class="hidden px-2.5 py-1 rounded-full glass-panel bg-white/80 dark:bg-zinc-900/80 border border-zinc-300/80 dark:border-zinc-700/80 text-[10px] font-medium hover:border-blue-500/60 transition-all shadow-sm">
-            ↻ Girar 90°
-          </button>
-        </div>
       </div>
 
       <!-- ================================================================= -->
-      <!-- BASE DO PAINEL ESQUERDO: CONTROLES DE DIREÇÃO + MEDIA PLAYER      -->
+      <!-- BASE DO PAINEL ESQUERDO: DIREÇÃO + CARTÕES ALTERNÁVEIS (3 ABAS)   -->
       <!-- ================================================================= -->
-      <div class="p-3 sm:p-4 flex flex-col gap-2.5 z-30 pointer-events-none">
+      <div class="p-3 sm:p-4 flex flex-col gap-2 z-30 pointer-events-none max-w-sm">
 
         <!-- Controles de Condução (Visíveis apenas em D ou R) -->
-        <div id="drive-controls" class="hidden pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-200/80 dark:border-zinc-700/80 rounded-2xl px-3 py-2 shadow-lg flex items-center justify-between gap-2">
-          <button onmousedown="startBraking()" onmouseup="stopBraking()" onmouseleave="stopBraking()" ontouchstart="startBraking()" ontouchend="stopBraking()" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 active:bg-red-500 active:text-white text-red-500 text-xs font-semibold transition-all">
+        <div id="drive-controls" class="hidden pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/80 border border-zinc-200/70 dark:border-zinc-800 rounded-2xl px-3 py-2 shadow-lg flex items-center justify-between gap-2">
+          <button onmousedown="startBraking()" onmouseup="stopBraking()" onmouseleave="stopBraking()" ontouchstart="startBraking()" ontouchend="stopBraking()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:bg-emerald-500 active:text-white text-emerald-500 text-xs font-semibold transition-all">
             Frear
           </button>
 
@@ -281,71 +289,136 @@
             <input type="range" id="speed-slider" min="0" max="140" value="45" class="tesla-slider w-full" oninput="updateSpeed(this.value)" />
           </div>
 
-          <button onmousedown="startAccelerating()" onmouseup="stopAccelerating()" onmouseleave="stopAccelerating()" ontouchstart="startAccelerating()" ontouchend="stopAccelerating()" class="px-3 py-1.5 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 active:bg-blue-500 active:text-white text-blue-500 text-xs font-semibold transition-all">
+          <button onmousedown="startAccelerating()" onmouseup="stopAccelerating()" onmouseleave="stopAccelerating()" ontouchstart="startAccelerating()" ontouchend="stopAccelerating()" class="px-3 py-1.5 rounded-xl bg-zinc-900/10 dark:bg-white/15 hover:bg-blue-500/25 active:bg-blue-500 active:text-white text-zinc-800 dark:text-white text-xs font-semibold transition-all">
             Acelerar
           </button>
         </div>
 
-        <!-- Mini-Player de Mídia Flutuante -->
-        <div class="pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-2.5 sm:p-3 shadow-lg">
-          <div class="flex items-center gap-3">
-            <div id="media-cover" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-inner shrink-0">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
-              </svg>
+        <!-- Cartão Alternável Estilo Tesla V12 (Mídia | Viagem | Pneus PSI) -->
+        <div class="pointer-events-auto glass-panel bg-white/85 dark:bg-[#17191f]/88 border border-zinc-200/70 dark:border-zinc-800/90 rounded-2xl p-2.5 sm:p-3 shadow-xl">
+
+          <!-- SLIDE 0: MÍDIA / SPOTIFY -->
+          <div id="card-slide-0">
+            <div class="flex items-center gap-3">
+              <div id="media-cover" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-inner shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                </svg>
+              </div>
+
+              <div class="flex-1 min-w-0">
+                <p id="media-title" class="text-xs sm:text-sm font-semibold truncate leading-tight">Blinding Lights</p>
+                <p id="media-artist" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">The Weeknd • Spotify</p>
+              </div>
+
+              <div class="flex items-center gap-0.5">
+                <button onclick="prevTrack()" class="p-1.5 rounded-full hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors" title="Anterior">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                </button>
+                <button onclick="togglePlay()" class="p-2 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:scale-105 active:scale-95 transition-all" title="Reproduzir / Pausar">
+                  <svg id="icon-play" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  <svg id="icon-pause" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+                <button onclick="nextTrack()" class="p-1.5 rounded-full hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors" title="Próxima">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                </button>
+              </div>
             </div>
 
-            <div class="flex-1 min-w-0">
-              <p id="media-title" class="text-xs sm:text-sm font-semibold truncate leading-tight">Blinding Lights</p>
-              <p id="media-artist" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">The Weeknd • Spotify</p>
-            </div>
-
-            <div class="flex items-center gap-1">
-              <button onclick="prevTrack()" class="p-1.5 sm:p-2 rounded-full hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors" title="Anterior">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-              </button>
-              <button onclick="togglePlay()" class="p-2 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:scale-105 active:scale-95 transition-all" title="Reproduzir / Pausar">
-                <svg id="icon-play" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                <svg id="icon-pause" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-              </button>
-              <button onclick="nextTrack()" class="p-1.5 sm:p-2 rounded-full hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors" title="Próxima">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-              </button>
+            <div class="mt-2 flex items-center gap-2">
+              <span id="media-time-current" class="text-[10px] text-zinc-500 dark:text-zinc-400 tabular-nums w-7">1:12</span>
+              <div class="flex-1 h-1 bg-zinc-200 dark:bg-zinc-700/80 rounded-full overflow-hidden">
+                <div id="media-progress" class="h-full bg-zinc-800 dark:bg-white rounded-full transition-all duration-300" style="width: 36%;"></div>
+              </div>
+              <span id="media-time-total" class="text-[10px] text-zinc-500 dark:text-zinc-400 tabular-nums w-7 text-right">3:20</span>
             </div>
           </div>
 
-          <div class="mt-2 flex items-center gap-2">
-            <span id="media-time-current" class="text-[10px] text-zinc-500 dark:text-zinc-400 tabular-nums w-7">1:12</span>
-            <div class="flex-1 h-1 bg-zinc-200 dark:bg-zinc-700/80 rounded-full overflow-hidden">
-              <div id="media-progress" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 36%;"></div>
+          <!-- SLIDE 1: CONSUMO / VIAGEM (ODÔMETRO) -->
+          <div id="card-slide-1" class="hidden">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Viagem Atual</span>
+              <span class="text-[10px] text-emerald-500 font-medium">Eficiência Ótima</span>
             </div>
-            <span id="media-time-total" class="text-[10px] text-zinc-500 dark:text-zinc-400 tabular-nums w-7 text-right">3:20</span>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-zinc-100/80 dark:bg-zinc-800/60 rounded-xl py-1.5 px-1">
+                <p id="trip-dist-val" class="text-sm font-semibold tabular-nums">12,4 km</p>
+                <p class="text-[10px] text-zinc-500 dark:text-zinc-400">Distância</p>
+              </div>
+              <div class="bg-zinc-100/80 dark:bg-zinc-800/60 rounded-xl py-1.5 px-1">
+                <p class="text-sm font-semibold tabular-nums">18 min</p>
+                <p class="text-[10px] text-zinc-500 dark:text-zinc-400">Duração</p>
+              </div>
+              <div class="bg-zinc-100/80 dark:bg-zinc-800/60 rounded-xl py-1.5 px-1">
+                <p class="text-sm font-semibold tabular-nums">138</p>
+                <p class="text-[10px] text-zinc-500 dark:text-zinc-400">Wh/km</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 2: PRESSÃO DOS PNEUS (PSI) -->
+          <div id="card-slide-2" class="hidden">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Pressão dos Pneus</span>
+              <span class="text-[10px] text-zinc-400">PSI • Ideal 42</span>
+            </div>
+            <div class="flex items-center justify-around py-0.5">
+              <div class="flex flex-col gap-2 text-right">
+                <div><span class="text-xs font-semibold tabular-nums">42</span> <span class="text-[10px] text-zinc-400">PSI</span></div>
+                <div><span class="text-xs font-semibold tabular-nums">41</span> <span class="text-[10px] text-zinc-400">PSI</span></div>
+              </div>
+              <!-- Silhueta minimalista superior do carro -->
+              <svg class="w-11 h-12 text-zinc-400 dark:text-zinc-500" viewBox="0 0 48 64" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="12" y="6" width="24" height="52" rx="9" />
+                <line x1="15" y1="20" x2="33" y2="20" />
+                <line x1="15" y1="44" x2="33" y2="44" />
+                <rect x="7" y="12" width="3" height="10" rx="1.5" fill="currentColor" />
+                <rect x="38" y="12" width="3" height="10" rx="1.5" fill="currentColor" />
+                <rect x="7" y="42" width="3" height="10" rx="1.5" fill="currentColor" />
+                <rect x="38" y="42" width="3" height="10" rx="1.5" fill="currentColor" />
+              </svg>
+              <div class="flex flex-col gap-2 text-left">
+                <div><span class="text-xs font-semibold tabular-nums">42</span> <span class="text-[10px] text-zinc-400">PSI</span></div>
+                <div><span class="text-xs font-semibold tabular-nums">42</span> <span class="text-[10px] text-zinc-400">PSI</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Navegação dos 3 Pontinhos Estilo Tesla -->
+          <div class="mt-2 pt-1.5 border-t border-zinc-200/50 dark:border-zinc-800/80 flex items-center justify-between">
+            <button onclick="cycleBottomCard(-1)" class="text-[11px] px-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors" title="Cartão anterior">‹</button>
+            <div class="flex items-center gap-1.5">
+              <button onclick="setBottomCard(0)" id="card-dot-0" class="w-4 h-1.5 rounded-full bg-zinc-800 dark:bg-white transition-all" title="Mídia"></button>
+              <button onclick="setBottomCard(1)" id="card-dot-1" class="w-1.5 h-1.5 rounded-full bg-zinc-400/50 transition-all" title="Viagem"></button>
+              <button onclick="setBottomCard(2)" id="card-dot-2" class="w-1.5 h-1.5 rounded-full bg-zinc-400/50 transition-all" title="Pneus PSI"></button>
+            </div>
+            <button onclick="cycleBottomCard(1)" class="text-[11px] px-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors" title="Próximo cartão">›</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- PAINEL DIREITO (~64%): MAPA VETORIAL 3D MAPLIBRE GL JS              -->
+    <!-- PAINEL DIREITO: MAPA VETORIAL 3D MAPLIBRE GL JS                     -->
     <!-- =================================================================== -->
-    <section class="w-full md:w-[64%] h-[52%] md:h-full relative overflow-hidden">
+    <section id="right-panel" class="w-full md:w-[38%] h-[52%] md:h-full relative overflow-hidden">
 
       <!-- Container do Mapa MapLibre GL -->
       <div id="maplibre-map" class="w-full h-full z-0"></div>
 
       <!-- ================================================================= -->
-      <!-- HUD FLUTUANTE NO TOPO DO MAPA                                     -->
+      <!-- HUD FLUTUANTE NO TOPO DO MAPA (LIMPO ESTILO V12)                  -->
       <!-- ================================================================= -->
       <div class="absolute top-3 left-3 right-3 z-[400] flex flex-wrap items-start justify-between gap-2 pointer-events-none">
 
-        <!-- Busca "Navegar" + Destinos Rápidos + Rota OSRM -->
-        <div class="relative pointer-events-auto w-60 sm:w-76">
-          <div onclick="toggleNavDropdown()" class="glass-panel bg-white/90 dark:bg-[#16181d]/90 border border-zinc-200/80 dark:border-zinc-700/80 rounded-2xl px-3.5 py-2.5 shadow-xl flex items-center gap-2.5 cursor-pointer hover:border-blue-500/60 transition-all">
-            <svg class="w-4 h-4 text-blue-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Busca "Navegar" em cinza fosco minimalista -->
+        <div class="relative pointer-events-auto w-56 sm:w-64">
+          <div onclick="toggleNavDropdown()" class="glass-panel bg-white/90 dark:bg-[#1a1c22]/88 border border-zinc-200/70 dark:border-zinc-700/60 rounded-xl px-3.5 py-2.5 shadow-xl flex items-center gap-2.5 cursor-pointer hover:bg-white dark:hover:bg-[#22252d] transition-all">
+            <svg class="w-4 h-4 text-zinc-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <span id="nav-search-label" class="text-sm font-medium text-zinc-700 dark:text-zinc-200 truncate">Navegar</span>
+            <span id="nav-search-label" class="text-sm font-normal text-zinc-600 dark:text-zinc-300 truncate">Navegar</span>
           </div>
 
           <!-- Dropdown de Destinos -->
@@ -401,31 +474,37 @@
           </div>
         </div>
 
-        <!-- Barra de Status Superior Direita: Cadeado, Relógio, Temp, 3D Pitch, Tema -->
-        <div class="pointer-events-auto glass-panel bg-white/88 dark:bg-[#16181d]/88 border border-zinc-200/80 dark:border-zinc-700/80 rounded-2xl px-3 py-2 shadow-xl flex items-center gap-2.5 sm:gap-3 text-xs font-medium">
+        <!-- Barra de Status Superior Direita SOLTA sobre o Mapa (sem caixa de vidro) -->
+        <div class="pointer-events-auto px-2 py-1.5 flex items-center gap-3 text-xs font-medium text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
           <!-- Cadeado -->
-          <button onclick="toggleLock()" title="Trancar / Destrancar" class="hover:text-blue-500 transition-colors">
+          <button onclick="toggleLock()" title="Trancar / Destrancar" class="hover:text-blue-400 transition-colors">
             <svg id="icon-top-lock" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
           </button>
 
+          <!-- Indicador Sentinela no Topo -->
+          <button onclick="toggleSentry()" title="Modo Sentinela" class="flex items-center justify-center hover:scale-110 transition-transform">
+            <span id="sentry-top-dot" class="w-3.5 h-3.5 rounded-full border-2 border-zinc-400 dark:border-zinc-500 flex items-center justify-center">
+              <span class="w-1.5 h-1.5 rounded-full bg-zinc-400 dark:bg-zinc-500"></span>
+            </span>
+          </button>
+
           <!-- Relógio -->
           <span id="digital-clock" class="tabular-nums font-semibold tracking-tight">--:--</span>
 
           <!-- Temp -->
-          <span class="text-zinc-500 dark:text-zinc-400">24°C</span>
+          <span class="opacity-85">24°C</span>
 
-          <div class="w-px h-3.5 bg-zinc-300 dark:bg-zinc-700"></div>
-
-          <!-- Alternar Inclinação 3D / 2D do Mapa -->
-          <button onclick="toggleMapPitch()" id="btn-map-3d" title="Alternar Perspectiva 3D / 2D" class="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-blue-500 font-bold text-[10px] transition-colors">
-            3D
+          <!-- Perfil do Motorista -->
+          <button onclick="showToast('Perfil ativo: Motorista 1')" class="hidden lg:flex items-center gap-1 opacity-90 hover:opacity-100 transition-opacity">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+            <span>Perfil 1</span>
           </button>
 
           <!-- Alternar Tema Escuro / Claro -->
-          <button onclick="toggleTheme()" title="Alternar Modo Escuro / Claro" class="p-1 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-700/70 transition-colors">
+          <button onclick="toggleTheme()" title="Alternar Modo Escuro / Claro" class="hover:scale-110 transition-transform">
             <svg id="icon-sun" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="5"></circle>
               <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
@@ -438,8 +517,8 @@
             </svg>
           </button>
 
-          <!-- LTE / Wi-Fi -->
-          <div class="hidden sm:flex items-center gap-1.5 text-zinc-400">
+          <!-- 5G / Wi-Fi -->
+          <div class="hidden sm:flex items-center gap-1 opacity-75">
             <span class="text-[10px] font-bold">5G</span>
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
@@ -451,79 +530,293 @@
         </div>
       </div>
 
-      <!-- Botão Flutuante para Centralizar no Veículo -->
-      <button onclick="recenterMap()" title="Centralizar no veículo" class="absolute bottom-4 right-4 z-[400] glass-panel bg-white/90 dark:bg-[#16181d]/90 border border-zinc-200 dark:border-zinc-700/80 p-3 rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all">
-        <svg class="w-4 h-4 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
-        </svg>
-      </button>
+      <!-- Atalhos Verticais Discretos na Borda Direita do Mapa (Estilo Tesla V12) -->
+      <div class="absolute right-3 top-1/2 -translate-y-1/2 z-[400] flex flex-col gap-2">
+        <!-- Bússola / 3D-2D -->
+        <button onclick="toggleMapPitch()" id="btn-map-3d" title="Alternar Perspectiva 3D / Norte" class="w-10 h-10 rounded-xl glass-panel bg-white/85 dark:bg-[#1a1c22]/85 border border-zinc-200/70 dark:border-zinc-700/60 shadow-lg flex items-center justify-center text-[11px] font-bold text-blue-500 hover:scale-105 active:scale-95 transition-all">
+          3D
+        </button>
+
+        <!-- Filtro de Superchargers no Mapa -->
+        <button onclick="toggleMapChargers()" id="btn-map-chargers" title="Mostrar / Ocultar Superchargers" class="w-10 h-10 rounded-xl glass-panel bg-white/85 dark:bg-[#1a1c22]/85 border border-zinc-200/70 dark:border-zinc-700/60 shadow-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:scale-105 active:scale-95 transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        </button>
+
+        <!-- Mudo da Voz do GPS -->
+        <button onclick="toggleNavMute()" id="btn-map-mute" title="Voz de Navegação" class="w-10 h-10 rounded-xl glass-panel bg-white/85 dark:bg-[#1a1c22]/85 border border-zinc-200/70 dark:border-zinc-700/60 shadow-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:scale-105 active:scale-95 transition-all">
+          <svg id="icon-nav-sound" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+        </button>
+
+        <!-- Centralizar no Veículo -->
+        <button onclick="recenterMap()" title="Centralizar no veículo" class="w-10 h-10 rounded-xl glass-panel bg-white/85 dark:bg-[#1a1c22]/85 border border-zinc-200/70 dark:border-zinc-700/60 shadow-lg flex items-center justify-center text-blue-500 hover:scale-105 active:scale-95 transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
+          </svg>
+        </button>
+      </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- MODAIS FLUTUANTES (Controles do Veículo, Câmeras, Energia, Browser) -->
+    <!-- MODAIS FLUTUANTES (Menu 2 Colunas V12, Apps, Câmeras, Energia)      -->
     <!-- =================================================================== -->
-    <div id="modal-backdrop" onclick="closeAllModals()" class="hidden fixed inset-0 bg-black/50 backdrop-blur-[2px] z-[500] transition-opacity"></div>
+    <div id="modal-backdrop" onclick="closeAllModals()" class="hidden fixed inset-0 bg-black/55 backdrop-blur-[3px] z-[500] transition-opacity"></div>
 
-    <!-- MODAL 1: CONTROLES DO VEÍCULO + SELETOR DE COR DA PINTURA 3D -->
-    <div id="modal-car" class="hidden fixed bottom-20 left-3 right-3 sm:left-6 sm:right-auto sm:w-[450px] z-[600] glass-panel bg-white/95 dark:bg-[#15171c]/95 border border-zinc-200 dark:border-zinc-700/80 rounded-3xl p-5 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h2 class="text-base font-semibold">Controles do Veículo</h2>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400">Porsche 3D • Interface Estilo Tesla V12</p>
+    <!-- MODAL 1: MENU DO VEÍCULO EM 2 COLUNAS (ESTILO TESLA V12) -->
+    <div id="modal-car" class="hidden fixed inset-x-3 bottom-20 top-6 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[92%] sm:max-w-[780px] sm:top-10 sm:bottom-20 z-[600] glass-panel bg-white/96 dark:bg-[#14161b]/96 border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-2xl flex overflow-hidden">
+
+      <!-- Coluna Esquerda: Navegação Lateral -->
+      <aside class="w-36 sm:w-52 bg-zinc-100/90 dark:bg-[#0e1014]/90 border-r border-zinc-200 dark:border-zinc-800/90 p-3 sm:p-4 flex flex-col gap-1 shrink-0 overflow-y-auto">
+        <p class="text-[10px] font-semibold uppercase tracking-widest text-zinc-400 px-3 pt-1 pb-2">Configurações</p>
+        <button onclick="setCarModalTab('controls')" id="tab-btn-controls" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>⚙️</span><span>Controles</span>
+        </button>
+        <button onclick="setCarModalTab('driving')" id="tab-btn-driving" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>🏎️</span><span>Condução</span>
+        </button>
+        <button onclick="setCarModalTab('charging')" id="tab-btn-charging" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>⚡</span><span>Carregamento</span>
+        </button>
+        <button onclick="setCarModalTab('lights')" id="tab-btn-lights" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>💡</span><span>Luzes</span>
+        </button>
+        <button onclick="setCarModalTab('display')" id="tab-btn-display" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>🖥️</span><span>Ecrã</span>
+        </button>
+        <button onclick="setCarModalTab('software')" id="tab-btn-software" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>📦</span><span>Software & 3D</span>
+        </button>
+      </aside>
+
+      <!-- Coluna Direita: Conteúdo da Aba Selecionada -->
+      <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800/80 flex items-center justify-between shrink-0">
+          <div>
+            <h2 id="car-modal-title" class="text-base font-semibold">Controles</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Porsche 3D • Tesla UI V12.5</p>
+          </div>
+          <button onclick="closeAllModals()" class="p-2 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
         </div>
+
+        <div class="flex-1 overflow-y-auto p-5 space-y-5">
+          <!-- Input oculto único para carregar porsche.glb -->
+          <input type="file" id="glb-file-input" accept=".glb,.gltf" class="hidden" onchange="handleGLBFile(event)" />
+
+          <!-- ABA 1: CONTROLES -->
+          <div id="tab-panel-controls" class="car-tab-panel space-y-5">
+            <!-- Ações rápidas de abertura -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="toggleFrunk()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Frunk</button>
+              <button onclick="toggleTrunk()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Porta-malas</button>
+              <button onclick="toggleChargePort()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Porta Carga</button>
+              <button onclick="toggleLock()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Trancar</button>
+            </div>
+
+            <!-- Botões Rápidos (Retrovisores, Trava Infantil, Modo Sentinela) -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <button onclick="toggleMirrors()" id="ctrl-mirrors" class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M5 12l4-4M5 12l4 4"/></svg>
+                <span>Retrovisores</span>
+              </button>
+              <button onclick="toggleChildLock()" id="ctrl-childlock" class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>
+                <span>Trava Infantil</span>
+              </button>
+              <button onclick="toggleSentry()" id="ctrl-sentry" class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Sentinela</span>
+              </button>
+            </div>
+
+            <!-- Brilho da Tela -->
+            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div class="flex items-center justify-between text-xs font-medium mb-2">
+                <span>Brilho do Ecrã</span>
+                <span id="brightness-val" class="tabular-nums text-zinc-500 dark:text-zinc-400">100%</span>
+              </div>
+              <input type="range" min="35" max="100" value="100" class="tesla-slider w-full" oninput="setBrightness(this.value)" />
+            </div>
+
+            <!-- Atalho rápido do modelo Porsche .GLB -->
+            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-semibold">Modelo 3D (.glb)</p>
+                <p id="glb-status-label" class="text-[11px] text-zinc-500 dark:text-zinc-400">Buscando porsche.glb na pasta...</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="document.getElementById('glb-file-input').click()" class="px-3 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors">
+                  Carregar porsche.glb
+                </button>
+                <button id="btn-rotate-glb" onclick="rotateCustomCar()" class="hidden px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold hover:opacity-90 transition-opacity">
+                  ↻ Girar 90°
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ABA 2: CONDUÇÃO -->
+          <div id="tab-panel-driving" class="car-tab-panel hidden space-y-5">
+            <div>
+              <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Aceleração</p>
+              <div class="grid grid-cols-2 gap-1.5 bg-zinc-200/70 dark:bg-zinc-800/80 p-1 rounded-xl">
+                <button onclick="setDrivingOption('accel', 'chill')" id="accel-chill" class="py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all">Suave (Chill)</button>
+                <button onclick="setDrivingOption('accel', 'sport')" id="accel-sport" class="py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all">Sport</button>
+              </div>
+            </div>
+
+            <div>
+              <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Peso da Direção</p>
+              <div class="grid grid-cols-3 gap-1.5 bg-zinc-200/70 dark:bg-zinc-800/80 p-1 rounded-xl">
+                <button onclick="setDrivingOption('steer', 'comfort')" id="steer-comfort" class="py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all">Conforto</button>
+                <button onclick="setDrivingOption('steer', 'standard')" id="steer-standard" class="py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all">Padrão</button>
+                <button onclick="setDrivingOption('steer', 'sport')" id="steer-sport" class="py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all">Sport</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Autosteer (Piloto Automático)</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Mantém o veículo centralizado na faixa</p>
+              </div>
+              <button onclick="toggleAutopilot()" class="px-3.5 py-1.5 rounded-xl bg-blue-500/15 text-blue-500 text-xs font-semibold hover:bg-blue-500/25 transition-colors">
+                Alternar
+              </button>
+            </div>
+          </div>
+
+          <!-- ABA 3: CARREGAMENTO -->
+          <div id="tab-panel-charging" class="car-tab-panel hidden space-y-5">
+            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-4">
+              <div class="flex items-end justify-between mb-3">
+                <div>
+                  <p class="text-2xl font-light tabular-nums">84% <span class="text-sm text-zinc-400">• 462 km</span></p>
+                  <p class="text-xs text-emerald-500 mt-0.5">Pronto para condução • Limite <span id="charge-limit-val">80%</span></p>
+                </div>
+                <button onclick="toggleChargePort()" class="px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold hover:opacity-90">
+                  Abrir Porta
+                </button>
+              </div>
+              <div class="w-full h-4 bg-zinc-300 dark:bg-zinc-700 rounded-lg overflow-hidden mb-3">
+                <div class="h-full bg-emerald-500 rounded-lg" style="width: 84%;"></div>
+              </div>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-1.5">Definir limite diário de carga</p>
+              <input type="range" min="50" max="100" value="80" class="tesla-slider w-full" oninput="updateChargeLimit(this.value)" />
+            </div>
+          </div>
+
+          <!-- ABA 4: LUZES -->
+          <div id="tab-panel-lights" class="car-tab-panel hidden space-y-5">
+            <div>
+              <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Faróis LED Matrix</p>
+              <div class="grid grid-cols-3 gap-1.5 bg-zinc-200/70 dark:bg-zinc-800/80 p-1 rounded-xl">
+                <button onclick="setHeadlights('off')" id="hl-off" class="hl-btn py-2.5 rounded-lg text-xs font-medium transition-all">Desligado</button>
+                <button onclick="setHeadlights('auto')" id="hl-auto" class="hl-btn py-2.5 rounded-lg text-xs font-medium transition-all">Auto</button>
+                <button onclick="setHeadlights('on')" id="hl-on" class="hl-btn py-2.5 rounded-lg text-xs font-medium transition-all">Ligado</button>
+              </div>
+            </div>
+            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold">Farol Alto Adaptativo</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Reduz ofuscamento para veículos à frente</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-500 text-[11px] font-semibold">Ativo</span>
+            </div>
+          </div>
+
+          <!-- ABA 5: ECRÃ -->
+          <div id="tab-panel-display" class="car-tab-panel hidden space-y-5">
+            <div>
+              <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Aparência</p>
+              <div class="grid grid-cols-2 gap-1.5 bg-zinc-200/70 dark:bg-zinc-800/80 p-1 rounded-xl">
+                <button onclick="if(state.darkMode) toggleTheme()" id="theme-btn-light" class="py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all">Claro</button>
+                <button onclick="if(!state.darkMode) toggleTheme()" id="theme-btn-dark" class="py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all">Escuro</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Visualização Expandida em P</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Amplia o carro 3D quando estacionado (V12)</p>
+              </div>
+              <button onclick="togglePanelExpand()" class="px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold">Alternar</button>
+            </div>
+          </div>
+
+          <!-- ABA 6: SOFTWARE & MODELO 3D -->
+          <div id="tab-panel-software" class="car-tab-panel hidden space-y-5">
+            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-semibold">Porsche • Tesla UI V12.5</p>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400">Software atualizado • v2026.12.4</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[11px] font-semibold">Online</span>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button onclick="document.getElementById('glb-file-input').click()" class="px-3.5 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors">
+                  Selecionar arquivo .GLB
+                </button>
+                <button onclick="rotateCustomCar()" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold hover:opacity-90">
+                  ↻ Girar Modelo 90°
+                </button>
+              </div>
+            </div>
+
+            <!-- Seletor de Pintura Metálica 3D (para modelo padrão) -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pintura 3D (Modelo Padrão)</p>
+                <span id="paint-name-label" class="text-xs font-semibold">Pearl White Multi-Coat</span>
+              </div>
+              <div class="flex items-center gap-3 bg-zinc-100 dark:bg-zinc-800/70 p-3 rounded-2xl">
+                <button onclick="setCarColor('#f8fafc', 'Pearl White Multi-Coat')" class="w-8 h-8 rounded-full bg-slate-50 border-2 border-zinc-300 shadow-sm hover:scale-110 transition-transform" title="Pearl White"></button>
+                <button onclick="setCarColor('#475569', 'Stealth Grey')" class="w-8 h-8 rounded-full bg-slate-600 border-2 border-zinc-400/40 shadow-sm hover:scale-110 transition-transform" title="Stealth Grey"></button>
+                <button onclick="setCarColor('#dc2626', 'Ultra Red')" class="w-8 h-8 rounded-full bg-red-600 border-2 border-red-300/40 shadow-sm hover:scale-110 transition-transform" title="Ultra Red"></button>
+                <button onclick="setCarColor('#1d4ed8', 'Deep Blue Metallic')" class="w-8 h-8 rounded-full bg-blue-700 border-2 border-blue-300/40 shadow-sm hover:scale-110 transition-transform" title="Deep Blue"></button>
+                <button onclick="setCarColor('#111827', 'Solid Black')" class="w-8 h-8 rounded-full bg-gray-950 border-2 border-zinc-600 shadow-sm hover:scale-110 transition-transform" title="Solid Black"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 5: GAVETA DE APPS (•••) -->
+    <div id="modal-apps" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 w-[92%] max-w-md z-[600] glass-panel bg-white/95 dark:bg-[#15171c]/95 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <h2 class="text-sm font-semibold">Todos os Aplicativos</h2>
         <button onclick="closeAllModals()" class="p-1.5 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
-
-      <!-- Seletor de Pintura Metálica 3D -->
-      <div class="mb-4">
-        <div class="flex items-center justify-between mb-2">
-          <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pintura Externa 3D</p>
-          <span id="paint-name-label" class="text-xs font-semibold">Pearl White Multi-Coat</span>
-        </div>
-        <div class="flex items-center gap-3 bg-zinc-100 dark:bg-zinc-800/70 p-2.5 rounded-2xl">
-          <button onclick="setCarColor('#f8fafc', 'Pearl White Multi-Coat')" class="w-8 h-8 rounded-full bg-slate-50 border-2 border-zinc-300 shadow-sm hover:scale-110 transition-transform" title="Pearl White"></button>
-          <button onclick="setCarColor('#475569', 'Stealth Grey')" class="w-8 h-8 rounded-full bg-slate-600 border-2 border-zinc-400/40 shadow-sm hover:scale-110 transition-transform" title="Stealth Grey"></button>
-          <button onclick="setCarColor('#dc2626', 'Ultra Red')" class="w-8 h-8 rounded-full bg-red-600 border-2 border-red-300/40 shadow-sm hover:scale-110 transition-transform" title="Ultra Red"></button>
-          <button onclick="setCarColor('#1d4ed8', 'Deep Blue Metallic')" class="w-8 h-8 rounded-full bg-blue-700 border-2 border-blue-300/40 shadow-sm hover:scale-110 transition-transform" title="Deep Blue"></button>
-          <button onclick="setCarColor('#111827', 'Solid Black')" class="w-8 h-8 rounded-full bg-gray-950 border-2 border-zinc-600 shadow-sm hover:scale-110 transition-transform" title="Solid Black"></button>
-        </div>
-      </div>
-
-      <!-- Faróis -->
-      <div class="mb-4">
-        <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Faróis LED Matrix</p>
-        <div class="grid grid-cols-3 gap-1.5 bg-zinc-200/70 dark:bg-zinc-800/80 p-1 rounded-xl">
-          <button onclick="setHeadlights('off')" id="hl-off" class="hl-btn py-2 rounded-lg text-xs font-medium transition-all">Desligado</button>
-          <button onclick="setHeadlights('auto')" id="hl-auto" class="hl-btn py-2 rounded-lg text-xs font-medium transition-all">Auto</button>
-          <button onclick="setHeadlights('on')" id="hl-on" class="hl-btn py-2 rounded-lg text-xs font-medium transition-all">Ligado</button>
-        </div>
-      </div>
-
-      <!-- Botões Rápidos (Retrovisores, Trava Infantil, Modo Sentinela) -->
-      <div class="grid grid-cols-3 gap-2 mb-4">
-        <button onclick="toggleMirrors()" id="ctrl-mirrors" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M5 12l4-4M5 12l4 4"/></svg>
-          <span>Retrovisores</span>
+      <div class="grid grid-cols-4 gap-2.5 text-center">
+        <button onclick="openModal('modal-cameras')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">📷</div><p class="text-[11px] font-medium mt-1">Dashcam</p>
         </button>
-        <button onclick="toggleChildLock()" id="ctrl-childlock" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>
-          <span>Trava Infantil</span>
+        <button onclick="openModal('modal-energy')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">📈</div><p class="text-[11px] font-medium mt-1">Energia</p>
         </button>
-        <button onclick="toggleSentry()" id="ctrl-sentry" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-          <span>Sentinela</span>
+        <button onclick="openModal('modal-browser')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">🌐</div><p class="text-[11px] font-medium mt-1">Web</p>
         </button>
-      </div>
-
-      <!-- Brilho da Tela -->
-      <div class="bg-zinc-100 dark:bg-zinc-800/70 rounded-2xl p-3">
-        <div class="flex items-center justify-between text-xs font-medium mb-2">
-          <span>Brilho do Ecrã</span>
-          <span id="brightness-val" class="tabular-nums text-zinc-500 dark:text-zinc-400">100%</span>
-        </div>
-        <input type="range" min="35" max="100" value="100" class="tesla-slider w-full" oninput="setBrightness(this.value)" />
+        <button onclick="closeAllModals(); showToast('Abrindo Tesla Theater...')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">🎬</div><p class="text-[11px] font-medium mt-1">Theater</p>
+        </button>
+        <button onclick="closeAllModals(); showToast('Abrindo Toybox...')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">🎁</div><p class="text-[11px] font-medium mt-1">Toybox</p>
+        </button>
+        <button onclick="closeAllModals(); showToast('Abrindo Arcade...')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">🎮</div><p class="text-[11px] font-medium mt-1">Arcade</p>
+        </button>
+        <button onclick="closeAllModals(); showToast('Telefone Bluetooth conectado')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">📞</div><p class="text-[11px] font-medium mt-1">Telefone</p>
+        </button>
+        <button onclick="openModal('modal-car'); setCarModalTab('software')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">🏎️</div><p class="text-[11px] font-medium mt-1">Porsche 3D</p>
+        </button>
       </div>
     </div>
 
@@ -612,7 +905,7 @@
       <div class="flex items-center justify-between gap-2 mb-3">
         <div class="flex-1 flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800/90 px-3 py-1.5 rounded-xl text-xs">
           <span class="text-emerald-500">🔒</span>
-          <span class="text-zinc-600 dark:text-zinc-300 truncate">https://tesla.com/model3</span>
+          <span class="text-zinc-600 dark:text-zinc-300 truncate">https://porsche.com</span>
         </div>
         <button onclick="closeAllModals()" class="p-1.5 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -640,12 +933,12 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- BARRA INFERIOR FIXA (DOCK TESLA V12)                                  -->
+  <!-- BARRA INFERIOR FIXA (DOCK TESLA V12 EM PRETO PURO)                    -->
   <!-- ===================================================================== -->
-  <footer class="h-16 sm:h-[68px] bg-white/95 dark:bg-[#0b0c10]/95 border-t border-zinc-200 dark:border-zinc-800/90 px-2 sm:px-5 flex items-center justify-between gap-2 z-[550] shrink-0 transition-colors duration-300">
+  <footer class="h-16 sm:h-[68px] bg-white dark:bg-black border-t border-zinc-200 dark:border-zinc-900 px-2 sm:px-5 flex items-center justify-between gap-2 z-[550] shrink-0 transition-colors duration-300">
 
-    <!-- 1. Botão do Carro (Controles 3D e Configurações) -->
-    <button onclick="openModal('modal-car')" title="Controles do Veículo" class="p-2.5 sm:p-3 rounded-2xl hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-all active:scale-95">
+    <!-- 1. Botão do Carro (Menu 2 Colunas V12) -->
+    <button onclick="openModal('modal-car')" title="Controles do Veículo" class="p-2.5 sm:p-3 rounded-2xl hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-all active:scale-95">
       <svg class="w-6 h-6 text-zinc-800 dark:text-zinc-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M5 17h14v-5l-2-5H7l-2 5v5z"/>
         <circle cx="7.5" cy="17.5" r="1.5"/>
@@ -653,20 +946,20 @@
       </svg>
     </button>
 
-    <!-- 2. Climatização Motorista + Aquecimento de Banco -->
+    <!-- 2. Climatização Motorista + Aquecimento + Desembaçador Dianteiro -->
     <div class="flex items-center gap-1 sm:gap-2">
       <div class="flex items-center gap-0.5 sm:gap-1">
-        <button onclick="changeTemp('driver', -0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 active:scale-90">
+        <button onclick="changeTemp('driver', -0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
         <span id="temp-driver" class="text-sm sm:text-base font-medium tabular-nums w-11 text-center">21.5°</span>
-        <button onclick="changeTemp('driver', 0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 active:scale-90">
+        <button onclick="changeTemp('driver', 0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
         </button>
       </div>
 
       <!-- Aquecimento de Banco -->
-      <button onclick="cycleSeatHeat()" title="Aquecimento do Banco" class="hidden sm:flex flex-col items-center justify-center p-2 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors">
+      <button onclick="cycleSeatHeat()" title="Aquecimento do Banco" class="hidden sm:flex flex-col items-center justify-center p-2 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors">
         <svg id="icon-seat-heat" class="w-5 h-5 text-zinc-500 dark:text-zinc-400 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M7 18h10M7 14l2-8h4l2 8"/>
         </svg>
@@ -676,10 +969,18 @@
           <span id="heat-dot-3" class="w-1.5 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
         </div>
       </button>
+
+      <!-- Desembaçador Dianteiro -->
+      <button onclick="toggleDefrost('front')" id="btn-defrost-front" title="Desembaçador Dianteiro" class="hidden lg:flex p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 17l3-9h10l3 9H4z"/>
+          <path d="M9 14c0-1.5 1-1.5 1-3M12 14c0-1.5 1-1.5 1-3M15 14c0-1.5 1-1.5 1-3"/>
+        </svg>
+      </button>
     </div>
 
-    <!-- 3. App Launcher Central -->
-    <div class="flex items-center gap-1.5 sm:gap-3">
+    <!-- 3. App Launcher Central + Gaveta (•••) -->
+    <div class="flex items-center gap-1.5 sm:gap-2.5">
       <button onclick="togglePlay(); showToast(isPlaying ? 'Reproduzindo mídia' : 'Mídia pausada')" title="Mídia" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 text-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
       </button>
@@ -697,26 +998,39 @@
         </svg>
       </button>
 
-      <button onclick="openModal('modal-browser')" title="Navegador Web" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
+      <button onclick="openModal('modal-browser')" title="Navegador Web" class="hidden sm:flex w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"/>
           <line x1="2" y1="12" x2="22" y2="12"/>
           <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
         </svg>
       </button>
+
+      <!-- Botão Gaveta de Aplicativos (•••) -->
+      <button onclick="openModal('modal-apps')" title="Todos os Aplicativos" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-zinc-200/80 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 flex items-center justify-center hover:scale-105 active:scale-95 transition-all border border-zinc-300/60 dark:border-zinc-800">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/>
+        </svg>
+      </button>
     </div>
 
-    <!-- 4. Climatização Passageiro + A/C -->
+    <!-- 4. Desembaçador Traseiro + Climatização Passageiro + A/C -->
     <div class="hidden md:flex items-center gap-2">
+      <button onclick="toggleDefrost('rear')" id="btn-defrost-rear" title="Desembaçador Traseiro" class="hidden lg:flex p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <rect x="4" y="7" width="16" height="10" rx="2"/>
+          <path d="M9 14c0-1.5 1-1.5 1-3M12 14c0-1.5 1-1.5 1-3M15 14c0-1.5 1-1.5 1-3"/>
+        </svg>
+      </button>
       <button onclick="toggleAC()" id="btn-ac" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-500/15 text-blue-500 transition-colors">
         A/C
       </button>
       <div class="flex items-center gap-1">
-        <button onclick="changeTemp('passenger', -0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 active:scale-90">
+        <button onclick="changeTemp('passenger', -0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
         <span id="temp-passenger" class="text-base font-medium tabular-nums w-11 text-center">22.0°</span>
-        <button onclick="changeTemp('passenger', 0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 active:scale-90">
+        <button onclick="changeTemp('passenger', 0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
         </button>
       </div>
@@ -724,28 +1038,28 @@
 
     <!-- 5. Controle de Volume -->
     <div class="flex items-center gap-1">
-      <button onclick="changeVolume(-10)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 active:scale-90">
+      <button onclick="changeVolume(-10)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
 
-      <button onclick="toggleMute()" title="Mudo" class="flex flex-col items-center justify-center px-1.5 py-1 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors">
+      <button onclick="toggleMute()" title="Mudo" class="flex flex-col items-center justify-center px-1.5 py-1 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
           <path id="vol-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
         </svg>
-        <div class="w-8 h-1 bg-zinc-300 dark:bg-zinc-700 rounded-full overflow-hidden mt-1">
-          <div id="volume-bar" class="h-full bg-blue-500 transition-all duration-200" style="width: 60%;"></div>
+        <div class="w-8 h-1 bg-zinc-300 dark:bg-zinc-800 rounded-full overflow-hidden mt-1">
+          <div id="volume-bar" class="h-full bg-zinc-900 dark:bg-white transition-all duration-200" style="width: 60%;"></div>
         </div>
       </button>
 
-      <button onclick="changeVolume(10)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 active:scale-90">
+      <button onclick="changeVolume(10)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
       </button>
     </div>
   </footer>
 
   <!-- ===================================================================== -->
-  <!-- MÓDULO PRINCIPAL: THREE.JS 3D CAR + MAPLIBRE GL 3D MAP + UI LOGIC     -->
+  <!-- MÓDULO PRINCIPAL: THREE.JS (PORSCHE GLB + V12) + MAPLIBRE GL 3D MAP   -->
   <!-- ===================================================================== -->
   <script type="module">
     import * as THREE from 'three';
@@ -761,6 +1075,14 @@
       darkMode: true,
       mapPitch3D: true,
       hasCustomGLB: false,
+      panelExpanded: true,
+      powerLevel: 0,
+      activeCard: 0,
+      tripDistance: 12.4,
+      defrostFront: false,
+      defrostRear: false,
+      showChargers: false,
+      navMuted: false,
       gear: 'P',
       speed: 0,
       accelerating: false,
@@ -784,15 +1106,18 @@
       volume: 60,
       muted: false
     };
+    window.state = state;
 
     // =========================================================================
-    // 2. CENA 3D INTERATIVA EM THREE.JS (TESLA MODEL 3 HIGHLAND)
+    // 2. CENA 3D INTERATIVA EM THREE.JS (PORSCHE GLB + HORIZONTE + TRÁFEGO 3D)
     // =========================================================================
     const container = document.getElementById('three-container');
     const initWidth = Math.max(container.clientWidth, 1);
     const initHeight = Math.max(container.clientHeight, 1);
 
     const scene = new THREE.Scene();
+    // Neblina de horizonte infinito sincronizada com o fundo do painel esquerdo
+    scene.fog = new THREE.Fog(0x0d0f14, 11, 32);
 
     const PARK_CAM_POS = new THREE.Vector3(3.45, 2.05, 3.85);
     const DRIVE_CAM_POS = new THREE.Vector3(0, 2.4, -5.25);
@@ -813,9 +1138,15 @@
     renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
 
-    // Iluminação de estúdio (HDR procedural) para reflexos realistas na pintura da Porsche .glb
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    // Iluminação de estúdio PMREM para reflexos realistas na pintura da Porsche .glb
+    try {
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environment = envTex;
+      pmremGenerator.dispose();
+    } catch (e) {
+      // Continua com luzes direcionais caso PMREM não esteja disponível
+    }
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -826,7 +1157,7 @@
     controls.maxPolarAngle = Math.PI / 2 - 0.06;
     controls.target.set(0, 0.62, 0);
 
-    // Iluminação de estúdio / condução
+    // Iluminação direcional de estúdio / condução
     const hemiLight = new THREE.HemisphereLight(0xf0f6ff, 0x1a1e28, 1.1);
     scene.add(hemiLight);
 
@@ -848,11 +1179,11 @@
 
     // Piso e faixas da pista 3D
     const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x111318,
-      roughness: 0.88,
-      metalness: 0.08
+      color: 0x0d0f14,
+      roughness: 0.9,
+      metalness: 0.05
     });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 60), groundMat);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 80), groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
@@ -862,12 +1193,12 @@
       transparent: true,
       opacity: 0.85
     });
-    const leftLane = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 52), laneMat);
+    const leftLane = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 64), laneMat);
     leftLane.rotation.x = -Math.PI / 2;
     leftLane.position.set(1.65, 0.012, 0);
     scene.add(leftLane);
 
-    const rightLane = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 52), laneMat);
+    const rightLane = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 64), laneMat);
     rightLane.rotation.x = -Math.PI / 2;
     rightLane.position.set(-1.65, 0.012, 0);
     scene.add(rightLane);
@@ -878,8 +1209,8 @@
       opacity: 0.45
     });
     const dashes = [];
-    for (let z = -24; z <= 24; z += 4) {
-      [-3.3, 3.3].forEach(xPos => {
+    for (let z = -30; z <= 30; z += 4) {
+      [-3.4, 3.4].forEach(xPos => {
         const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 1.7), dashMat);
         dash.rotation.x = -Math.PI / 2;
         dash.position.set(xPos, 0.011, z);
@@ -888,7 +1219,43 @@
       });
     }
 
-    // Materiais do Tesla Model 3 Highland
+    // Tráfego 3D estilizado (silhuetas cinzas nas faixas vizinhas estilo FSD Tesla)
+    const trafficGroup = new THREE.Group();
+    scene.add(trafficGroup);
+    const trafficBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      roughness: 0.55,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.78
+    });
+    const trafficCabinMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.4,
+      transparent: true,
+      opacity: 0.82
+    });
+    const trafficCars = [];
+
+    function createTrafficCar(xLane, zStart, speedOffset) {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.58, 4.1), trafficBodyMat);
+      base.position.y = 0.45;
+      g.add(base);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.42, 2.0), trafficCabinMat);
+      top.position.set(0, 0.92, -0.15);
+      g.add(top);
+      g.position.set(xLane, 0, zStart);
+      g.userData = { speedOffset };
+      trafficGroup.add(g);
+      trafficCars.push(g);
+    }
+    createTrafficCar(-3.55, 11, -3.2);
+    createTrafficCar(3.55, 22, 2.4);
+    createTrafficCar(-3.55, -14, -1.8);
+    trafficGroup.visible = false;
+
+    // Materiais do modelo 3D padrão (usado como fallback antes da porsche.glb)
     const bodyPaintMat = new THREE.MeshPhysicalMaterial({
       color: 0xf8fafc,
       metalness: 0.35,
@@ -911,9 +1278,14 @@
     const headlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const taillightMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
 
-    // Grupo principal do veículo (frente voltada para +Z)
+    // Grupo do modelo padrão (fica oculto automaticamente quando porsche.glb carregar)
     const carGroup = new THREE.Group();
     scene.add(carGroup);
+
+    // Grupo exclusivo para a Porsche .GLB
+    const customCarGroup = new THREE.Group();
+    scene.add(customCarGroup);
+    let customCarModel = null;
 
     // Chassi inferior / difusor
     const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.22, 4.38), trimMat);
@@ -922,14 +1294,14 @@
     chassis.receiveShadow = true;
     carGroup.add(chassis);
 
-    // Carroceria principal (laterais e núcleo)
+    // Carroceria principal
     const mainBody = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.44, 4.34), bodyPaintMat);
     mainBody.position.set(0, 0.62, 0);
     mainBody.castShadow = true;
     mainBody.receiveShadow = true;
     carGroup.add(mainBody);
 
-    // Para-choque dianteiro aerodinâmico
+    // Para-choque dianteiro
     const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.34, 0.38), bodyPaintMat);
     frontBumper.position.set(0, 0.52, 2.15);
     frontBumper.rotation.x = 0.14;
@@ -942,7 +1314,7 @@
     rearBumper.castShadow = true;
     carGroup.add(rearBumper);
 
-    // Cabine e teto panorâmico de vidro
+    // Cabine e teto panorâmico
     const cabinFrame = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.48, 2.08), glassMat);
     cabinFrame.position.set(0, 1.08, -0.08);
     cabinFrame.castShadow = true;
@@ -958,14 +1330,13 @@
     rearGlass.rotation.x = -0.44;
     carGroup.add(rearGlass);
 
-    // Colunas laterais da cabine na cor da pintura
     [-0.78, 0.78].forEach(xPos => {
       const roofRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 2.2), bodyPaintMat);
       roofRail.position.set(xPos, 1.31, -0.08);
       carGroup.add(roofRail);
     });
 
-    // Compartimento interno do Frunk + Tampa articulada (frunkPivot)
+    // Frunk articulado
     const frunkTub = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.16, 0.92), trimMat);
     frunkTub.position.set(0, 0.78, 1.54);
     carGroup.add(frunkTub);
@@ -980,7 +1351,7 @@
     frunkLid.castShadow = true;
     frunkPivot.add(frunkLid);
 
-    // Compartimento interno do Porta-malas + Tampa articulada (trunkPivot)
+    // Porta-malas articulado
     const trunkTub = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.18, 0.75), trimMat);
     trunkTub.position.set(0, 0.78, -1.72);
     carGroup.add(trunkTub);
@@ -995,7 +1366,7 @@
     trunkLid.castShadow = true;
     trunkPivot.add(trunkLid);
 
-    // Porta de carregamento traseira esquerda (chargeFlapPivot + chargeLed)
+    // Porta de carregamento
     const chargeFlapPivot = new THREE.Group();
     chargeFlapPivot.position.set(0.95, 0.78, -1.66);
     carGroup.add(chargeFlapPivot);
@@ -1012,7 +1383,7 @@
     chargeLed.visible = false;
     carGroup.add(chargeLed);
 
-    // Retrovisores retráteis (leftMirrorPivot / rightMirrorPivot)
+    // Retrovisores retráteis
     const leftMirrorPivot = new THREE.Group();
     leftMirrorPivot.position.set(0.94, 0.94, 0.58);
     const leftMirrorCap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.15), bodyPaintMat);
@@ -1027,7 +1398,7 @@
     rightMirrorPivot.add(rightMirrorCap);
     carGroup.add(rightMirrorPivot);
 
-    // Faróis LED Matrix + Feixes de luz (leftBeam / rightBeam)
+    // Faróis LED Matrix + Feixes de luz (feixes ficam na cena para iluminar a pista mesmo com a Porsche GLB)
     const hlGeo = new THREE.BoxGeometry(0.42, 0.065, 0.08);
     const leftHeadlight = new THREE.Mesh(hlGeo, headlightMat);
     leftHeadlight.position.set(0.62, 0.69, 2.29);
@@ -1050,14 +1421,14 @@
     const leftBeam = new THREE.Mesh(beamGeo, beamMat);
     leftBeam.rotation.x = -Math.PI / 2 + 0.08;
     leftBeam.position.set(0.62, 0.52, 4.55);
-    carGroup.add(leftBeam);
+    scene.add(leftBeam);
 
     const rightBeam = new THREE.Mesh(beamGeo, beamMat);
     rightBeam.rotation.x = -Math.PI / 2 + 0.08;
     rightBeam.position.set(-0.62, 0.52, 4.55);
-    carGroup.add(rightBeam);
+    scene.add(rightBeam);
 
-    // Lanternas traseiras Highland (taillightMat)
+    // Lanternas traseiras
     const tlGeo = new THREE.BoxGeometry(0.44, 0.08, 0.06);
     const leftTaillight = new THREE.Mesh(tlGeo, taillightMat);
     leftTaillight.position.set(0.64, 0.74, -2.28);
@@ -1067,7 +1438,7 @@
     rightTaillight.position.set(-0.64, 0.74, -2.28);
     carGroup.add(rightTaillight);
 
-    // 4 Rodas Aero giratórias
+    // 4 Rodas giratórias do modelo padrão
     const wheels = [];
     const tireMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.85 });
     const rimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.25 });
@@ -1102,96 +1473,120 @@
       carGroup.add(wheelGroup);
       wheels.push(wheelGroup);
 
-      // Pinça de freio fixa atrás da roda
       const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.1), caliperMat);
       caliper.position.set(x > 0 ? x - 0.05 : x + 0.05, y + 0.04, z - 0.12);
       carGroup.add(caliper);
     });
 
     // =========================================================================
-    // 2B. CARREGADOR DO MODELO 3D REAL DA PORSCHE (./porsche.glb)
+    // 2B. CARREGADOR GLTF/GLB COM SUPORTE DRACO (CARREGA porsche.glb)
     // =========================================================================
-    const customCarGroup = new THREE.Group();
-    scene.add(customCarGroup);
-
-    const dracoLoader = new DRACOLoader();
-    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
-
     const gltfLoader = new GLTFLoader();
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
     gltfLoader.setDRACOLoader(dracoLoader);
 
-    function loadPorscheGLB(url, label = 'Porsche 3D (.glb)', isAutoLoad = false) {
+    function mountCustomGLB(gltf, labelName = 'porsche.glb', silent = false) {
+      // Remove modelo anterior se existir
+      while (customCarGroup.children.length > 0) {
+        customCarGroup.remove(customCarGroup.children[0]);
+      }
+
+      const model = gltf.scene;
+      model.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          if (obj.material) {
+            obj.material.envMapIntensity = 1.25;
+          }
+        }
+      });
+
+      // Normaliza escala para comprimento padrão (~4.5m) e centraliza no chão
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      if (maxDim > 0) {
+        const scale = 4.55 / maxDim;
+        model.scale.setScalar(scale);
+      }
+
+      // Recalcula caixa após escala para apoiar os pneus exatamente em Y = 0
+      const scaledBox = new THREE.Box3().setFromObject(model);
+      const center = scaledBox.getCenter(new THREE.Vector3());
+      model.position.x = -center.x;
+      model.position.z = -center.z;
+      model.position.y = -scaledBox.min.y;
+
+      customCarGroup.rotation.y = 0;
+      customCarGroup.add(model);
+      customCarModel = model;
+
+      // Oculta o carro geométrico de fallback e ativa a Porsche
+      carGroup.visible = false;
+      state.hasCustomGLB = true;
+
       const statusEl = document.getElementById('glb-status-label');
-      if (!isAutoLoad && statusEl) statusEl.textContent = 'Carregando Porsche...';
+      const rotateBtn = document.getElementById('btn-rotate-glb');
+      if (statusEl) statusEl.textContent = `Ativo: ${labelName}`;
+      if (rotateBtn) rotateBtn.classList.remove('hidden');
+
+      if (!silent) showToast(`Modelo 3D carregado: ${labelName}`);
+    }
+
+    // Tenta carregar automaticamente ./porsche.glb quando publicado no GitHub/Vercel
+    function autoLoadPorsche() {
+      const statusEl = document.getElementById('glb-status-label');
+      if (window.location.protocol === 'blob:' || window.location.protocol === 'file:') {
+        if (statusEl) statusEl.textContent = 'Pronto para porsche.glb (clique para testar)';
+        return;
+      }
 
       gltfLoader.load(
-        url,
+        './porsche.glb',
         (gltf) => {
-          // Remove modelo anterior se existir
-          while (customCarGroup.children.length > 0) {
-            customCarGroup.remove(customCarGroup.children[0]);
-          }
-
-          const model = gltf.scene;
-
-          // Calcula dimensões originais para escalar e centralizar a Porsche perfeitamente na pista
-          const box = new THREE.Box3().setFromObject(model);
-          const size = box.getSize(new THREE.Vector3());
-          const maxHoriz = Math.max(size.x, size.z, 0.001);
-          const scale = 4.45 / maxHoriz;
-          model.scale.setScalar(scale);
-
-          // Recalcula caixa após escala para apoiar os pneus exatamente no piso (y = 0)
-          const scaledBox = new THREE.Box3().setFromObject(model);
-          const center = scaledBox.getCenter(new THREE.Vector3());
-          model.position.x -= center.x;
-          model.position.z -= center.z;
-          model.position.y -= scaledBox.min.y;
-
-          // Ativa sombras em todas as peças do modelo
-          model.traverse((node) => {
-            if (node.isMesh) {
-              node.castShadow = true;
-              node.receiveShadow = true;
-            }
-          });
-
-          customCarGroup.add(model);
-          customCarGroup.rotation.y = 0;
-
-          // Oculta o carro geométrico de fallback e exibe a Porsche real
-          carGroup.visible = false;
-          state.hasCustomGLB = true;
-
-          if (statusEl) statusEl.textContent = label;
-          const rotateBtn = document.getElementById('btn-rotate-glb');
-          if (rotateBtn) rotateBtn.classList.remove('hidden');
-
-          if (!isAutoLoad) {
-            showToast('Porsche 3D carregada com sucesso!');
-          }
+          mountCustomGLB(gltf, 'porsche.glb', true);
         },
         undefined,
         () => {
-          // Se ./porsche.glb ainda não existir (ex: no Preview), mantém o carro 3D padrão sem erro
-          if (!isAutoLoad) {
-            if (statusEl) statusEl.textContent = 'Erro ao abrir .glb';
-            showToast('Não foi possível ler o arquivo .glb selecionado');
-          }
+          if (statusEl) statusEl.textContent = 'Aguardando porsche.glb na pasta (usando padrão)';
         }
       );
     }
 
+    // Carregamento manual via seletor de arquivo (para testar localmente no PC/Preview)
     window.handleGLBFile = (event) => {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       const objectUrl = URL.createObjectURL(file);
-      loadPorscheGLB(objectUrl, file.name, false);
+      const statusEl = document.getElementById('glb-status-label');
+      if (statusEl) statusEl.textContent = `Carregando ${file.name}...`;
+
+      gltfLoader.load(
+        objectUrl,
+        (gltf) => {
+          mountCustomGLB(gltf, file.name, false);
+          URL.revokeObjectURL(objectUrl);
+        },
+        undefined,
+        (err) => {
+          URL.revokeObjectURL(objectUrl);
+          if (statusEl) statusEl.textContent = 'Erro ao ler o arquivo .glb';
+          showToast('Não foi possível carregar este arquivo .glb');
+          console.error(err);
+        }
+      );
     };
 
+    // Gira a Porsche 90° caso o eixo frontal do arquivo baixado venha virado
     window.rotateCustomCar = () => {
+      if (!state.hasCustomGLB) {
+        showToast('Carregue um arquivo .glb primeiro');
+        return;
+      }
       customCarGroup.rotation.y += Math.PI / 2;
-      showToast('Orientação da Porsche ajustada em 90°');
+      showToast('Orientação do modelo 3D girada em 90°');
     };
 
     // Projeção dos botões flutuantes 3D (Frunk, Porta-malas, Carga, Trava)
@@ -1205,7 +1600,6 @@
     const pillsLayer = document.getElementById('car-3d-pills-layer');
 
     function update3DPills() {
-      if (!pillsLayer) return;
       const showPills = state.gear === 'P';
       pillsLayer.style.opacity = showPills ? '1' : '0';
       pillsLayer.style.pointerEvents = 'none';
@@ -1267,12 +1661,17 @@
       }
     };
 
+    const SUPERCHARGER_PINS = [
+      { name: 'Supercharger Paulista', coords: [-46.6520, -23.5638] },
+      { name: 'Supercharger Ibirapuera', coords: [-46.6576, -23.5874] },
+      { name: 'Supercharger Jardins', coords: [-46.6705, -23.5662] }
+    ];
+
     const MAP_STYLES = {
       dark: 'https://tiles.openfreemap.org/styles/dark',
       light: 'https://tiles.openfreemap.org/styles/positron'
     };
 
-    // Verifica se o MapLibre pode acessar a origem sem SecurityError em iframes blob: cross-origin
     function canRunMapLibreSafely() {
       if (window.location.protocol === 'blob:') {
         try {
@@ -1364,10 +1763,23 @@
           };
 
           glMap.on('style.load', syncLayers);
+          const chargerMarkers = [];
 
           return {
             setDarkMode(isDark) {
               glMap.setStyle(isDark ? MAP_STYLES.dark : MAP_STYLES.light);
+            },
+            setChargersVisible(show) {
+              chargerMarkers.forEach(m => m.remove());
+              chargerMarkers.length = 0;
+              if (!show) return;
+              SUPERCHARGER_PINS.forEach(sc => {
+                const pin = document.createElement('div');
+                pin.className = 'w-7 h-7 rounded-full bg-red-600 text-white border-2 border-white shadow-lg flex items-center justify-center text-xs font-bold';
+                pin.textContent = '⚡';
+                pin.title = sc.name;
+                chargerMarkers.push(new maplibregl.Marker({ element: pin }).setLngLat(sc.coords).addTo(glMap));
+              });
             },
             setRoute(coords) {
               if (glMap.getSource('tesla-route')) {
@@ -1438,6 +1850,7 @@
       const lfMarker = L.marker([SP_START[1], SP_START[0]], { icon: lfCarIcon }).addTo(lfMap);
       let routeGlowLayer = null;
       let routeMainLayer = null;
+      const lfChargerMarkers = [];
 
       return {
         setDarkMode(isDark) {
@@ -1448,6 +1861,20 @@
             lfMap.removeLayer(darkTiles);
             lightTiles.addTo(lfMap);
           }
+        },
+        setChargersVisible(show) {
+          lfChargerMarkers.forEach(m => lfMap.removeLayer(m));
+          lfChargerMarkers.length = 0;
+          if (!show) return;
+          SUPERCHARGER_PINS.forEach(sc => {
+            const scIcon = L.divIcon({
+              className: '',
+              html: '<div style="width:26px;height:26px;border-radius:999px;background:#dc2626;color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 4px 10px rgba(0,0,0,0.4);">⚡</div>',
+              iconSize: [26, 26],
+              iconAnchor: [13, 13]
+            });
+            lfChargerMarkers.push(L.marker([sc.coords[1], sc.coords[0]], { icon: scIcon }).addTo(lfMap));
+          });
         },
         setRoute(coords) {
           if (routeGlowLayer) lfMap.removeLayer(routeGlowLayer);
@@ -1481,7 +1908,7 @@
     const mapController = createMapController();
 
     // =========================================================================
-    // 4. NAVEGAÇÃO OSRM REAL + FALLBACK
+    // 4. NAVEGAÇÃO OSRM REAL + FALLBACK + ATALHOS VERTICAIS
     // =========================================================================
     window.toggleNavDropdown = () => {
       document.getElementById('nav-dropdown').classList.toggle('hidden');
@@ -1536,15 +1963,132 @@
     window.toggleMapPitch = () => {
       state.mapPitch3D = !state.mapPitch3D;
       const btn = document.getElementById('btn-map-3d');
-      btn.textContent = state.mapPitch3D ? '3D' : '2D';
+      btn.textContent = state.mapPitch3D ? '3D' : 'N';
       mapController.setPitch3D(state.mapPitch3D);
     };
 
+    window.toggleMapChargers = () => {
+      state.showChargers = !state.showChargers;
+      const btn = document.getElementById('btn-map-chargers');
+      btn.classList.toggle('text-red-500', state.showChargers);
+      btn.classList.toggle('border-red-500/60', state.showChargers);
+      mapController.setChargersVisible(state.showChargers);
+      showToast(state.showChargers ? 'Superchargers exibidos no mapa' : 'Superchargers ocultados');
+    };
+
+    window.toggleNavMute = () => {
+      state.navMuted = !state.navMuted;
+      const btn = document.getElementById('btn-map-mute');
+      btn.classList.toggle('opacity-45', state.navMuted);
+      showToast(state.navMuted ? 'Voz do GPS silenciada' : 'Voz do GPS ativada');
+    };
+
     // =========================================================================
-    // 5. CONTROLES DO VEÍCULO, MARCHAS, PINTURA 3D E AUTOPILOT
+    // 5. CONTROLES DO VEÍCULO, MODO TELA CHEIA V12, CARTÕES E MENU 2 COLUNAS
     // =========================================================================
     let cameraLerpTarget = PARK_CAM_POS.clone();
     let shouldLerpCamera = false;
+
+    function applyPanelLayout() {
+      const left = document.getElementById('left-panel');
+      const right = document.getElementById('right-panel');
+      if (!left || !right) return;
+      if (state.panelExpanded) {
+        left.classList.remove('md:w-[36%]');
+        left.classList.add('md:w-[62%]');
+        right.classList.remove('md:w-[64%]');
+        right.classList.add('md:w-[38%]');
+      } else {
+        left.classList.remove('md:w-[62%]');
+        left.classList.add('md:w-[36%]');
+        right.classList.remove('md:w-[38%]');
+        right.classList.add('md:w-[64%]');
+      }
+      setTimeout(() => mapController.resize(), 580);
+    }
+
+    window.togglePanelExpand = () => {
+      state.panelExpanded = !state.panelExpanded;
+      applyPanelLayout();
+    };
+
+    window.setBottomCard = (idx) => {
+      state.activeCard = ((idx % 3) + 3) % 3;
+      [0, 1, 2].forEach(i => {
+        const slide = document.getElementById(`card-slide-${i}`);
+        const dot = document.getElementById(`card-dot-${i}`);
+        if (slide) slide.classList.toggle('hidden', i !== state.activeCard);
+        if (dot) {
+          dot.className = i === state.activeCard
+            ? 'w-4 h-1.5 rounded-full bg-zinc-800 dark:bg-white transition-all'
+            : 'w-1.5 h-1.5 rounded-full bg-zinc-400/50 transition-all';
+        }
+      });
+    };
+
+    window.cycleBottomCard = (dir) => {
+      setBottomCard(state.activeCard + dir);
+    };
+
+    const CAR_TAB_TITLES = {
+      controls: 'Controles',
+      driving: 'Condução',
+      charging: 'Carregamento',
+      lights: 'Luzes',
+      display: 'Ecrã',
+      software: 'Software & Modelo 3D'
+    };
+
+    window.setCarModalTab = (tabId) => {
+      const titleEl = document.getElementById('car-modal-title');
+      if (titleEl) titleEl.textContent = CAR_TAB_TITLES[tabId] || 'Controles';
+
+      Object.keys(CAR_TAB_TITLES).forEach(id => {
+        const panel = document.getElementById(`tab-panel-${id}`);
+        const btn = document.getElementById(`tab-btn-${id}`);
+        if (panel) panel.classList.toggle('hidden', id !== tabId);
+        if (btn) {
+          btn.className = id === tabId
+            ? 'car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-left bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm transition-all'
+            : 'car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/50 transition-all';
+        }
+      });
+    };
+
+    window.setDrivingOption = (group, value) => {
+      const ids = group === 'accel' ? ['chill', 'sport'] : ['comfort', 'standard', 'sport'];
+      ids.forEach(id => {
+        const el = document.getElementById(`${group}-${id}`);
+        if (!el) return;
+        el.className = id === value
+          ? 'py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all'
+          : 'py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all';
+      });
+      showToast(group === 'accel' ? `Aceleração: ${value.toUpperCase()}` : `Direção: ${value.toUpperCase()}`);
+    };
+
+    window.updateChargeLimit = (val) => {
+      const el = document.getElementById('charge-limit-val');
+      if (el) el.textContent = `${val}%`;
+    };
+
+    window.toggleDefrost = (which) => {
+      if (which === 'front') {
+        state.defrostFront = !state.defrostFront;
+        const btn = document.getElementById('btn-defrost-front');
+        if (btn) btn.className = state.defrostFront
+          ? 'hidden lg:flex p-2 rounded-xl text-amber-500 bg-amber-500/15 transition-colors'
+          : 'hidden lg:flex p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors';
+        showToast(state.defrostFront ? 'Desembaçador dianteiro ligado' : 'Desembaçador dianteiro desligado');
+      } else {
+        state.defrostRear = !state.defrostRear;
+        const btn = document.getElementById('btn-defrost-rear');
+        if (btn) btn.className = state.defrostRear
+          ? 'hidden lg:flex p-2 rounded-xl text-amber-500 bg-amber-500/15 transition-colors'
+          : 'hidden lg:flex p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors';
+        showToast(state.defrostRear ? 'Desembaçador traseiro ligado' : 'Desembaçador traseiro desligado');
+      }
+    };
 
     window.setGear = (gear) => {
       state.gear = gear;
@@ -1552,9 +2096,9 @@
       ['P', 'R', 'N', 'D'].forEach(g => {
         const btn = document.getElementById(`gear-${g}`);
         if (g === gear) {
-          btn.className = 'gear-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all';
+          btn.className = 'gear-btn text-sm sm:text-base font-bold text-zinc-900 dark:text-white scale-110 transition-all';
         } else {
-          btn.className = 'gear-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition-all';
+          btn.className = 'gear-btn text-sm sm:text-base font-medium text-zinc-400/70 dark:text-zinc-600 hover:text-zinc-700 dark:hover:text-zinc-300 transition-all';
         }
       });
 
@@ -1565,6 +2109,9 @@
         updateSpeed(0);
         cameraLerpTarget.copy(PARK_CAM_POS);
         shouldLerpCamera = true;
+        trafficGroup.visible = false;
+        state.panelExpanded = true;
+        applyPanelLayout();
       } else if (gear === 'D') {
         if (state.frunkOpen) toggleFrunk(true);
         if (state.trunkOpen) toggleTrunk(true);
@@ -1575,14 +2122,21 @@
         updateSpeed(48);
         cameraLerpTarget.copy(DRIVE_CAM_POS);
         shouldLerpCamera = true;
+        trafficGroup.visible = true;
+        state.panelExpanded = false;
+        applyPanelLayout();
       } else if (gear === 'R') {
         driveControls.classList.remove('hidden');
         document.getElementById('speed-slider').value = 10;
         updateSpeed(10);
+        trafficGroup.visible = false;
+        state.panelExpanded = false;
+        applyPanelLayout();
         openModal('modal-cameras');
       } else {
         driveControls.classList.add('hidden');
         updateSpeed(0);
+        trafficGroup.visible = false;
       }
 
       updateHeadlightsVisual();
@@ -1614,11 +2168,11 @@
       state.autopilot = !state.autopilot;
       const btn = document.getElementById('btn-autopilot');
       if (state.autopilot) {
-        btn.className = 'w-9 h-9 rounded-full bg-blue-500 text-white border border-blue-400 flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.7)] scale-105 transition-all';
+        btn.className = 'w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.7)] scale-105 transition-all';
         laneMat.color.setHex(0x38bdf8);
         showToast('Autosteer (Piloto Automático) ativado');
       } else {
-        btn.className = 'w-9 h-9 rounded-full glass-panel bg-white/80 dark:bg-zinc-800/80 border border-zinc-300/80 dark:border-zinc-700 flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:scale-105 transition-all shadow-sm';
+        btn.className = 'w-8 h-8 rounded-full bg-zinc-900/5 dark:bg-white/10 flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:scale-105 transition-all';
         laneMat.color.setHex(0x3b82f6);
         showToast('Piloto Automático desativado');
       }
@@ -1632,27 +2186,22 @@
 
     window.toggleFrunk = (silent = false) => {
       state.frunkOpen = !state.frunkOpen;
-      const dot = document.getElementById('dot-frunk');
-      const label = document.getElementById('label-frunk');
-      if (dot) dot.className = state.frunkOpen ? 'w-1.5 h-1.5 rounded-full bg-blue-500' : 'w-1.5 h-1.5 rounded-full bg-zinc-400';
-      if (label) label.textContent = state.frunkOpen ? 'Frunk Aberto' : 'Frunk';
+      document.getElementById('dot-frunk').className = state.frunkOpen ? 'w-1.5 h-1.5 rounded-full bg-blue-500' : 'w-1.5 h-1.5 rounded-full bg-zinc-400';
+      document.getElementById('label-frunk').textContent = state.frunkOpen ? 'Frunk Aberto' : 'Frunk';
       if (!silent) showToast(state.frunkOpen ? 'Frunk aberto' : 'Frunk fechado');
     };
 
     window.toggleTrunk = (silent = false) => {
       state.trunkOpen = !state.trunkOpen;
-      const dot = document.getElementById('dot-trunk');
-      const label = document.getElementById('label-trunk');
-      if (dot) dot.className = state.trunkOpen ? 'w-1.5 h-1.5 rounded-full bg-blue-500' : 'w-1.5 h-1.5 rounded-full bg-zinc-400';
-      if (label) label.textContent = state.trunkOpen ? 'Aberto' : 'Porta-malas';
+      document.getElementById('dot-trunk').className = state.trunkOpen ? 'w-1.5 h-1.5 rounded-full bg-blue-500' : 'w-1.5 h-1.5 rounded-full bg-zinc-400';
+      document.getElementById('label-trunk').textContent = state.trunkOpen ? 'Aberto' : 'Porta-malas';
       if (!silent) showToast(state.trunkOpen ? 'Porta-malas aberto' : 'Porta-malas fechado');
     };
 
     window.toggleChargePort = (silent = false) => {
       state.chargePortOpen = !state.chargePortOpen;
       chargeLed.visible = state.chargePortOpen;
-      const icon = document.getElementById('icon-charge-pill');
-      if (icon) icon.classList.toggle('text-emerald-500', state.chargePortOpen);
+      document.getElementById('icon-charge-pill').classList.toggle('text-emerald-500', state.chargePortOpen);
       if (!silent) showToast(state.chargePortOpen ? 'Porta de carga aberta' : 'Porta de carga fechada');
     };
 
@@ -1660,12 +2209,9 @@
       state.locked = !state.locked;
       const pathLocked = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>';
       const pathUnlocked = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path>';
-      const iconCar = document.getElementById('icon-car-lock');
-      const iconTop = document.getElementById('icon-top-lock');
-      if (iconCar) iconCar.innerHTML = state.locked ? pathLocked : pathUnlocked;
-      if (iconTop) iconTop.innerHTML = state.locked ? pathLocked : pathUnlocked;
+      document.getElementById('icon-car-lock').innerHTML = state.locked ? pathLocked : pathUnlocked;
+      document.getElementById('icon-top-lock').innerHTML = state.locked ? pathLocked : pathUnlocked;
 
-      // Piscada rápida dos faróis ao trancar/destrancar
       leftBeam.visible = true;
       rightBeam.visible = true;
       setTimeout(() => updateHeadlightsVisual(), 220);
@@ -1685,8 +2231,8 @@
       ['off', 'auto', 'on'].forEach(m => {
         const btn = document.getElementById(`hl-${m}`);
         btn.className = m === mode
-          ? 'hl-btn py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all'
-          : 'hl-btn py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all';
+          ? 'hl-btn py-2.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all'
+          : 'hl-btn py-2.5 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all';
       });
       updateHeadlightsVisual();
     };
@@ -1698,7 +2244,6 @@
       rightBeam.visible = on;
       headlightMat.color.setHex(on ? 0xffffff : 0x64748b);
 
-      if (!badge) return;
       if (on) {
         badge.classList.remove('hidden');
         badge.classList.add('flex');
@@ -1728,8 +2273,18 @@
       state.sentryMode = !state.sentryMode;
       const btn = document.getElementById('ctrl-sentry');
       const overlay = document.getElementById('sentry-screen-overlay');
+      const topDot = document.getElementById('sentry-top-dot');
       btn.classList.toggle('ring-2', state.sentryMode);
       btn.classList.toggle('ring-red-500', state.sentryMode);
+
+      if (topDot) {
+        topDot.innerHTML = state.sentryMode
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>'
+          : '<span class="w-1.5 h-1.5 rounded-full bg-zinc-400 dark:bg-zinc-500"></span>';
+        topDot.className = state.sentryMode
+          ? 'w-3.5 h-3.5 rounded-full border-2 border-red-500 flex items-center justify-center'
+          : 'w-3.5 h-3.5 rounded-full border-2 border-zinc-400 dark:border-zinc-500 flex items-center justify-center';
+      }
 
       if (state.sentryMode) {
         closeAllModals();
@@ -1849,7 +2404,7 @@
     }, 1000);
 
     // =========================================================================
-    // 7. TEMA ESCURO/CLARO SINCRONIZADO (UI + THREE.JS + MAPLIBRE 3D)
+    // 7. TEMA ESCURO/CLARO SINCRONIZADO (UI + THREE.JS FOG + MAPLIBRE 3D)
     // =========================================================================
     window.toggleTheme = () => {
       state.darkMode = !state.darkMode;
@@ -1857,11 +2412,22 @@
       document.getElementById('icon-sun').classList.toggle('hidden', !state.darkMode);
       document.getElementById('icon-moon').classList.toggle('hidden', state.darkMode);
 
-      // Atualiza piso e iluminação Three.js
-      groundMat.color.setHex(state.darkMode ? 0x111318 : 0xd4d8e0);
+      const lightBtn = document.getElementById('theme-btn-light');
+      const darkBtn = document.getElementById('theme-btn-dark');
+      if (lightBtn && darkBtn) {
+        lightBtn.className = !state.darkMode
+          ? 'py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all'
+          : 'py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all';
+        darkBtn.className = state.darkMode
+          ? 'py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all'
+          : 'py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all';
+      }
+
+      const horizonHex = state.darkMode ? 0x0d0f14 : 0xe2e6ee;
+      groundMat.color.setHex(horizonHex);
+      scene.fog.color.setHex(horizonHex);
       hemiLight.intensity = state.darkMode ? 1.1 : 1.5;
 
-      // Atualiza estilo do mapa (MapLibre 3D ou Leaflet fallback)
       mapController.setDarkMode(state.darkMode);
       updateHeadlightsVisual();
     };
@@ -1880,17 +2446,18 @@
 
     window.closeAllModals = () => {
       document.getElementById('modal-backdrop').classList.add('hidden');
-      ['modal-car', 'modal-cameras', 'modal-energy', 'modal-browser'].forEach(id => {
-        document.getElementById(id).classList.add('hidden');
+      ['modal-car', 'modal-cameras', 'modal-energy', 'modal-browser', 'modal-apps'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
       });
     };
 
     window.showToast = (message) => {
-      const container = document.getElementById('toast-container');
+      const toastBox = document.getElementById('toast-container');
       const toast = document.createElement('div');
       toast.className = 'glass-panel bg-zinc-900/90 dark:bg-white/95 text-white dark:text-zinc-900 text-xs font-medium px-4 py-2 rounded-full shadow-xl transition-all duration-300 opacity-0 -translate-y-2';
       toast.textContent = message;
-      container.appendChild(toast);
+      toastBox.appendChild(toast);
 
       requestAnimationFrame(() => toast.classList.remove('opacity-0', '-translate-y-2'));
       setTimeout(() => {
@@ -1900,7 +2467,7 @@
     };
 
     // =========================================================================
-    // 8. LOOP DE ANIMAÇÃO 60FPS (THREE.JS + MOVIMENTO DO CARRO NO MAPA)
+    // 8. LOOP DE ANIMAÇÃO 60FPS (THREE.JS + POWER BAR + TRÁFEGO + MAPA)
     // =========================================================================
     let lastTime = performance.now();
 
@@ -1913,19 +2480,37 @@
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      // Aceleração e Frenagem suaves
+      // Aceleração e Frenagem suaves + Barra de Potência / Regeneração
+      let targetPower = 0;
       if (state.accelerating && (state.gear === 'D' || state.gear === 'R')) {
         const maxS = state.gear === 'R' ? 25 : 140;
         updateSpeed(Math.min(maxS, state.speed + 45 * dt));
+        targetPower = 0.85;
       } else if (state.braking) {
         updateSpeed(Math.max(0, state.speed - 75 * dt));
+        targetPower = state.speed > 0 ? -0.82 : 0;
+      } else if (state.gear === 'D' && state.speed > 2) {
+        targetPower = Math.min(0.42, (state.speed / 140) * 0.42);
+      }
+
+      state.powerLevel += (targetPower - state.powerLevel) * 7 * dt;
+      const barPos = document.getElementById('power-bar-pos');
+      const barNeg = document.getElementById('power-bar-neg');
+      if (barPos && barNeg) {
+        if (state.powerLevel >= 0) {
+          barPos.style.width = `${(state.powerLevel * 50).toFixed(1)}%`;
+          barNeg.style.width = '0%';
+        } else {
+          barNeg.style.width = `${(Math.abs(state.powerLevel) * 50).toFixed(1)}%`;
+          barPos.style.width = '0%';
+        }
       }
 
       // Luz de freio intensa durante frenagem ou parado em D
       const isBrakingVisual = state.braking || (state.gear === 'D' && state.speed === 0);
       taillightMat.color.setHex(isBrakingVisual ? 0xff2a2a : 0x991b1b);
 
-      // Animação articulada de Frunk, Porta-malas, Carga e Retrovisores
+      // Animação articulada do modelo padrão
       const targetFrunkRot = state.frunkOpen ? -0.62 : 0;
       frunkPivot.rotation.x += (targetFrunkRot - frunkPivot.rotation.x) * 8 * dt;
 
@@ -1939,7 +2524,7 @@
       leftMirrorPivot.rotation.y += (targetMirrorRot - leftMirrorPivot.rotation.y) * 10 * dt;
       rightMirrorPivot.rotation.y += (-targetMirrorRot - rightMirrorPivot.rotation.y) * 10 * dt;
 
-      // Rotação das rodas e deslocamento da pista 3D
+      // Rotação das rodas, pista infinita e tráfego 3D
       const directionSign = state.gear === 'R' ? -1 : 1;
       const linearMetersPerSec = (state.speed / 3.6) * directionSign;
 
@@ -1949,11 +2534,24 @@
 
         dashes.forEach(d => {
           d.position.z -= linearMetersPerSec * dt;
-          if (d.position.z < -25) d.position.z += 50;
-          if (d.position.z > 25) d.position.z -= 50;
+          if (d.position.z < -30) d.position.z += 60;
+          if (d.position.z > 30) d.position.z -= 60;
         });
 
-        // Move o marcador no mapa MapLibre ao longo da rota ativa
+        if (trafficGroup.visible) {
+          trafficCars.forEach(tc => {
+            tc.position.z -= (linearMetersPerSec - tc.userData.speedOffset) * dt;
+            if (tc.position.z < -28) tc.position.z = 32;
+            if (tc.position.z > 34) tc.position.z = -26;
+          });
+        }
+
+        // Atualiza odômetro da viagem
+        state.tripDistance += (Math.abs(linearMetersPerSec) * dt) / 1000;
+        const tripEl = document.getElementById('trip-dist-val');
+        if (tripEl) tripEl.textContent = `${state.tripDistance.toFixed(1).replace('.', ',')} km`;
+
+        // Move o marcador no mapa ao longo da rota ativa
         if (activeRouteCoords.length > 1 && state.gear === 'D') {
           routeProgressIndex += (state.speed / 3600) * dt * 18;
           const idx = Math.floor(routeProgressIndex);
@@ -1996,18 +2594,24 @@
     });
     resizeObserver.observe(document.body);
 
-    // Tenta carregar ./porsche.glb automaticamente quando publicado no GitHub / Vercel / localhost
-    if (window.location.protocol !== 'blob:' && window.location.protocol !== 'data:') {
-      loadPorscheGLB('./porsche.glb', 'Porsche 3D (.glb)', true);
+    // Inicialização completa
+    function initApp() {
+      setCarModalTab('controls');
+      setBottomCard(0);
+      setGear('P');
+      setHeadlights('auto');
+      renderTrack();
+      updateClock();
+      setInterval(updateClock, 10000);
+      autoLoadPorsche();
+      requestAnimationFrame(animate);
     }
 
-    // Inicialização
-    setGear('P');
-    setHeadlights('auto');
-    renderTrack();
-    updateClock();
-    setInterval(updateClock, 10000);
-    requestAnimationFrame(animate);
+    if (document.readyState === 'complete') {
+      initApp();
+    } else {
+      window.addEventListener('load', initApp);
+    }
   </script>
 </body>
 </html>
