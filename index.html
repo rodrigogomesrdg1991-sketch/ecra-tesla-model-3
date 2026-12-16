@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Porsche 3D — Interface Estilo Tesla V12</title>
+  <title>Tesla Model 3 — Interface Estilo Tesla V12</title>
 
   <!-- Fonte Inter (estilo minimalista Tesla) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -172,6 +172,13 @@
 
       <!-- Canvas Three.js Ocupando Todo o Fundo do Painel Esquerdo -->
       <div id="three-container" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
+
+      <!-- Overlay de Arrastar e Soltar arquivo tesla.glb -->
+      <div id="glb-drop-overlay" class="hidden pointer-events-none absolute inset-3 z-50 rounded-3xl border-2 border-dashed border-blue-500 bg-blue-500/15 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4">
+        <span class="text-3xl mb-2">🚗</span>
+        <p class="text-sm font-semibold text-blue-600 dark:text-blue-300">Solte o arquivo tesla.glb aqui</p>
+        <p class="text-xs text-zinc-600 dark:text-zinc-300 mt-1">O modelo 3D será carregado instantaneamente</p>
+      </div>
 
       <!-- Alça Divisória V12 (Expandir / Recolher Visualização 3D) -->
       <button id="btn-panel-expand" onclick="togglePanelExpand()" title="Expandir / Recolher Visualização 3D" class="hidden md:flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 z-40 w-3.5 h-16 rounded-full bg-zinc-900/15 dark:bg-white/15 hover:bg-zinc-900/30 dark:hover:bg-white/30 backdrop-blur-md transition-all group">
@@ -423,36 +430,42 @@
 
           <!-- Dropdown de Destinos -->
           <div id="nav-dropdown" class="hidden mt-2 glass-panel bg-white/95 dark:bg-[#16181d]/95 border border-zinc-200 dark:border-zinc-700/80 rounded-2xl p-2 shadow-2xl space-y-1">
+            <!-- Busca real de endereços via OpenStreetMap Nominatim -->
+            <form onsubmit="searchAndNavigate(event)" class="flex items-center gap-1.5 px-1 pb-1.5 border-b border-zinc-200/70 dark:border-zinc-800">
+              <input id="nav-search-input" type="text" placeholder="Digite um endereço ou local..." class="flex-1 min-w-0 bg-zinc-100 dark:bg-zinc-800/90 text-xs px-2.5 py-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400" />
+              <button type="submit" class="px-2.5 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors shrink-0">Ir</button>
+            </form>
+
             <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 px-2.5 py-1">Destinos Rápidos (Rota 3D)</p>
             <button onclick="navigateTo('casa')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition-colors text-left">
               <div class="flex items-center gap-2.5">
                 <span class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-500 flex items-center justify-center text-xs">🏠</span>
                 <div>
                   <p class="text-xs font-semibold">Casa</p>
-                  <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Jardins, São Paulo</p>
+                  <p id="dest-sub-casa" class="text-[11px] text-zinc-500 dark:text-zinc-400">Próximo à sua localização</p>
                 </div>
               </div>
-              <span class="text-[11px] text-zinc-400">10 min</span>
+              <span class="text-[11px] text-zinc-400">8 min</span>
             </button>
             <button onclick="navigateTo('trabalho')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition-colors text-left">
               <div class="flex items-center gap-2.5">
                 <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center text-xs">💼</span>
                 <div>
                   <p class="text-xs font-semibold">Trabalho</p>
-                  <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Av. Brig. Faria Lima</p>
+                  <p id="dest-sub-trabalho" class="text-[11px] text-zinc-500 dark:text-zinc-400">Centro comercial local</p>
                 </div>
               </div>
-              <span class="text-[11px] text-zinc-400">16 min</span>
+              <span class="text-[11px] text-zinc-400">12 min</span>
             </button>
             <button onclick="navigateTo('supercharger')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition-colors text-left">
               <div class="flex items-center gap-2.5">
                 <span class="w-7 h-7 rounded-lg bg-red-500/15 text-red-500 flex items-center justify-center text-xs">⚡</span>
                 <div>
                   <p class="text-xs font-semibold">Supercharger V4</p>
-                  <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Parque Ibirapuera • 250 kW</p>
+                  <p id="dest-sub-supercharger" class="text-[11px] text-zinc-500 dark:text-zinc-400">Estação rápida • 250 kW</p>
                 </div>
               </div>
-              <span class="text-[11px] text-zinc-400">14 min</span>
+              <span class="text-[11px] text-zinc-400">10 min</span>
             </button>
           </div>
 
@@ -550,6 +563,15 @@
           </svg>
         </button>
 
+        <!-- Buscar Localização Atual (GPS Real) -->
+        <button onclick="locateUser(true)" id="btn-map-gps" title="Buscar Minha Localização Atual (GPS)" class="w-10 h-10 rounded-xl glass-panel bg-white/85 dark:bg-[#1a1c22]/85 border border-zinc-200/70 dark:border-zinc-700/60 shadow-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:scale-105 active:scale-95 transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+            <circle cx="12" cy="12" r="7" stroke-opacity="0.45"></circle>
+          </svg>
+        </button>
+
         <!-- Centralizar no Veículo -->
         <button onclick="recenterMap()" title="Centralizar no veículo" class="w-10 h-10 rounded-xl glass-panel bg-white/85 dark:bg-[#1a1c22]/85 border border-zinc-200/70 dark:border-zinc-700/60 shadow-lg flex items-center justify-center text-blue-500 hover:scale-105 active:scale-95 transition-all">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
@@ -595,7 +617,7 @@
         <div class="px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800/80 flex items-center justify-between shrink-0">
           <div>
             <h2 id="car-modal-title" class="text-base font-semibold">Controles</h2>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400">Porsche 3D • Tesla UI V12.5</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Tesla Model 3 • Tesla UI V12.5</p>
           </div>
           <button onclick="closeAllModals()" class="p-2 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -603,7 +625,7 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-5 space-y-5">
-          <!-- Input oculto único para carregar porsche.glb -->
+          <!-- Input oculto único para carregar tesla.glb -->
           <input type="file" id="glb-file-input" accept=".glb,.gltf" class="hidden" onchange="handleGLBFile(event)" />
 
           <!-- ABA 1: CONTROLES -->
@@ -641,15 +663,15 @@
               <input type="range" min="35" max="100" value="100" class="tesla-slider w-full" oninput="setBrightness(this.value)" />
             </div>
 
-            <!-- Atalho rápido do modelo Porsche .GLB -->
+            <!-- Atalho rápido do modelo Tesla Model 3 .GLB -->
             <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p class="text-xs font-semibold">Modelo 3D (.glb)</p>
-                <p id="glb-status-label" class="text-[11px] text-zinc-500 dark:text-zinc-400">Buscando porsche.glb na pasta...</p>
+                <p class="text-xs font-semibold">Modelo 3D Tesla Model 3 (.glb)</p>
+                <p id="glb-status-label" class="text-[11px] text-zinc-500 dark:text-zinc-400">Buscando tesla.glb na pasta...</p>
               </div>
               <div class="flex items-center gap-2">
                 <button onclick="document.getElementById('glb-file-input').click()" class="px-3 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors">
-                  Carregar porsche.glb
+                  Carregar tesla.glb
                 </button>
                 <button id="btn-rotate-glb" onclick="rotateCustomCar()" class="hidden px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold hover:opacity-90 transition-opacity">
                   ↻ Girar 90°
@@ -750,25 +772,26 @@
             <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <div>
-                  <p class="text-sm font-semibold">Porsche • Tesla UI V12.5</p>
+                  <p class="text-sm font-semibold">Tesla Model 3 • UI V12.5</p>
                   <p class="text-xs text-zinc-500 dark:text-zinc-400">Software atualizado • v2026.12.4</p>
                 </div>
                 <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[11px] font-semibold">Online</span>
               </div>
               <div class="flex flex-wrap gap-2 pt-1">
                 <button onclick="document.getElementById('glb-file-input').click()" class="px-3.5 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors">
-                  Selecionar arquivo .GLB
+                  Selecionar tesla.glb
                 </button>
                 <button onclick="rotateCustomCar()" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold hover:opacity-90">
                   ↻ Girar Modelo 90°
                 </button>
               </div>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Dica: salve seu arquivo como <strong>tesla.glb</strong> na mesma pasta do HTML ou arraste o arquivo diretamente sobre o carro 3D.</p>
             </div>
 
-            <!-- Seletor de Pintura Metálica 3D (para modelo padrão) -->
+            <!-- Seletor de Pintura Metálica 3D -->
             <div>
               <div class="flex items-center justify-between mb-2">
-                <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pintura 3D (Modelo Padrão)</p>
+                <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pintura 3D</p>
                 <span id="paint-name-label" class="text-xs font-semibold">Pearl White Multi-Coat</span>
               </div>
               <div class="flex items-center gap-3 bg-zinc-100 dark:bg-zinc-800/70 p-3 rounded-2xl">
@@ -815,7 +838,7 @@
           <div class="text-xl">📞</div><p class="text-[11px] font-medium mt-1">Telefone</p>
         </button>
         <button onclick="openModal('modal-car'); setCarModalTab('software')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
-          <div class="text-xl">🏎️</div><p class="text-[11px] font-medium mt-1">Porsche 3D</p>
+          <div class="text-xl">🚗</div><p class="text-[11px] font-medium mt-1">Model 3 3D</p>
         </button>
       </div>
     </div>
@@ -905,7 +928,7 @@
       <div class="flex items-center justify-between gap-2 mb-3">
         <div class="flex-1 flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800/90 px-3 py-1.5 rounded-xl text-xs">
           <span class="text-emerald-500">🔒</span>
-          <span class="text-zinc-600 dark:text-zinc-300 truncate">https://porsche.com</span>
+          <span class="text-zinc-600 dark:text-zinc-300 truncate">https://tesla.com</span>
         </div>
         <button onclick="closeAllModals()" class="p-1.5 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -933,133 +956,7 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- BARRA INFERIOR FIXA (DOCK TESLA V12 EM PRETO PURO)                    -->
-  <!-- ===================================================================== -->
-  <footer class="h-16 sm:h-[68px] bg-white dark:bg-black border-t border-zinc-200 dark:border-zinc-900 px-2 sm:px-5 flex items-center justify-between gap-2 z-[550] shrink-0 transition-colors duration-300">
-
-    <!-- 1. Botão do Carro (Menu 2 Colunas V12) -->
-    <button onclick="openModal('modal-car')" title="Controles do Veículo" class="p-2.5 sm:p-3 rounded-2xl hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-all active:scale-95">
-      <svg class="w-6 h-6 text-zinc-800 dark:text-zinc-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M5 17h14v-5l-2-5H7l-2 5v5z"/>
-        <circle cx="7.5" cy="17.5" r="1.5"/>
-        <circle cx="16.5" cy="17.5" r="1.5"/>
-      </svg>
-    </button>
-
-    <!-- 2. Climatização Motorista + Aquecimento + Desembaçador Dianteiro -->
-    <div class="flex items-center gap-1 sm:gap-2">
-      <div class="flex items-center gap-0.5 sm:gap-1">
-        <button onclick="changeTemp('driver', -0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <span id="temp-driver" class="text-sm sm:text-base font-medium tabular-nums w-11 text-center">21.5°</span>
-        <button onclick="changeTemp('driver', 0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-      </div>
-
-      <!-- Aquecimento de Banco -->
-      <button onclick="cycleSeatHeat()" title="Aquecimento do Banco" class="hidden sm:flex flex-col items-center justify-center p-2 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors">
-        <svg id="icon-seat-heat" class="w-5 h-5 text-zinc-500 dark:text-zinc-400 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M7 18h10M7 14l2-8h4l2 8"/>
-        </svg>
-        <div class="flex gap-0.5 mt-0.5">
-          <span id="heat-dot-1" class="w-1.5 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
-          <span id="heat-dot-2" class="w-1.5 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
-          <span id="heat-dot-3" class="w-1.5 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
-        </div>
-      </button>
-
-      <!-- Desembaçador Dianteiro -->
-      <button onclick="toggleDefrost('front')" id="btn-defrost-front" title="Desembaçador Dianteiro" class="hidden lg:flex p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-          <path d="M4 17l3-9h10l3 9H4z"/>
-          <path d="M9 14c0-1.5 1-1.5 1-3M12 14c0-1.5 1-1.5 1-3M15 14c0-1.5 1-1.5 1-3"/>
-        </svg>
-      </button>
-    </div>
-
-    <!-- 3. App Launcher Central + Gaveta (•••) -->
-    <div class="flex items-center gap-1.5 sm:gap-2.5">
-      <button onclick="togglePlay(); showToast(isPlaying ? 'Reproduzindo mídia' : 'Mídia pausada')" title="Mídia" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 text-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-      </button>
-
-      <button onclick="openModal('modal-cameras')" title="Dashcam / Câmeras" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-zinc-800 text-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all border border-zinc-700">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-          <circle cx="12" cy="13" r="4"/>
-        </svg>
-      </button>
-
-      <button onclick="openModal('modal-energy')" title="Energia" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-        </svg>
-      </button>
-
-      <button onclick="openModal('modal-browser')" title="Navegador Web" class="hidden sm:flex w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="2" y1="12" x2="22" y2="12"/>
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-        </svg>
-      </button>
-
-      <!-- Botão Gaveta de Aplicativos (•••) -->
-      <button onclick="openModal('modal-apps')" title="Todos os Aplicativos" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-zinc-200/80 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 flex items-center justify-center hover:scale-105 active:scale-95 transition-all border border-zinc-300/60 dark:border-zinc-800">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-          <circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/>
-        </svg>
-      </button>
-    </div>
-
-    <!-- 4. Desembaçador Traseiro + Climatização Passageiro + A/C -->
-    <div class="hidden md:flex items-center gap-2">
-      <button onclick="toggleDefrost('rear')" id="btn-defrost-rear" title="Desembaçador Traseiro" class="hidden lg:flex p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-          <rect x="4" y="7" width="16" height="10" rx="2"/>
-          <path d="M9 14c0-1.5 1-1.5 1-3M12 14c0-1.5 1-1.5 1-3M15 14c0-1.5 1-1.5 1-3"/>
-        </svg>
-      </button>
-      <button onclick="toggleAC()" id="btn-ac" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-500/15 text-blue-500 transition-colors">
-        A/C
-      </button>
-      <div class="flex items-center gap-1">
-        <button onclick="changeTemp('passenger', -0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <span id="temp-passenger" class="text-base font-medium tabular-nums w-11 text-center">22.0°</span>
-        <button onclick="changeTemp('passenger', 0.5)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- 5. Controle de Volume -->
-    <div class="flex items-center gap-1">
-      <button onclick="changeVolume(-10)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
-      </button>
-
-      <button onclick="toggleMute()" title="Mudo" class="flex flex-col items-center justify-center px-1.5 py-1 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-          <path id="vol-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-        </svg>
-        <div class="w-8 h-1 bg-zinc-300 dark:bg-zinc-800 rounded-full overflow-hidden mt-1">
-          <div id="volume-bar" class="h-full bg-zinc-900 dark:bg-white transition-all duration-200" style="width: 60%;"></div>
-        </div>
-      </button>
-
-      <button onclick="changeVolume(10)" class="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400 active:scale-90">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
-      </button>
-    </div>
-  </footer>
-
-  <!-- ===================================================================== -->
-  <!-- MÓDULO PRINCIPAL: THREE.JS (PORSCHE GLB + V12) + MAPLIBRE GL 3D MAP   -->
+  <!-- MÓDULO PRINCIPAL: THREE.JS (TESLA GLB + V12) + MAPLIBRE GL 3D + GPS   -->
   <!-- ===================================================================== -->
   <script type="module">
     import * as THREE from 'three';
@@ -1075,6 +972,7 @@
       darkMode: true,
       mapPitch3D: true,
       hasCustomGLB: false,
+      gpsLocated: false,
       panelExpanded: true,
       powerLevel: 0,
       activeCard: 0,
@@ -1275,17 +1173,17 @@
       roughness: 0.65,
       metalness: 0.25
     });
-    const headlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const taillightMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
-
-    // Grupo do modelo padrão (fica oculto automaticamente quando porsche.glb carregar)
-    const carGroup = new THREE.Group();
-    scene.add(carGroup);
-
-    // Grupo exclusivo para a Porsche .GLB
+    // Grupo exclusivo para o Tesla Model 3 .GLB
     const customCarGroup = new THREE.Group();
     scene.add(customCarGroup);
     let customCarModel = null;
+    // Referências às peças articuladas do GLB Tesla Model 3 jb (bonnet, boot, rodas e pintura)
+    const customParts = {
+      frunk: null,
+      trunk: null,
+      wheels: [],
+      paintMats: []
+    };
 
     // Chassi inferior / difusor
     const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.22, 4.38), trimMat);
@@ -1479,36 +1377,62 @@
     });
 
     // =========================================================================
-    // 2B. CARREGADOR GLTF/GLB COM SUPORTE DRACO (CARREGA porsche.glb)
+    // 2B. CARREGADOR GLTF/GLB COM SUPORTE DRACO (CARREGA tesla.glb)
     // =========================================================================
     const gltfLoader = new GLTFLoader();
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
     gltfLoader.setDRACOLoader(dracoLoader);
 
-    function mountCustomGLB(gltf, labelName = 'porsche.glb', silent = false) {
+    function mountCustomGLB(gltf, labelName = 'tesla.glb', silent = false) {
       // Remove modelo anterior se existir
       while (customCarGroup.children.length > 0) {
         customCarGroup.remove(customCarGroup.children[0]);
       }
 
+      customParts.frunk = null;
+      customParts.trunk = null;
+      customParts.wheels = [];
+      customParts.paintMats = [];
+
       const model = gltf.scene;
       model.traverse((obj) => {
+        const lowerName = (obj.name || '').toLowerCase();
+
+        // Vincula peças articuladas do modelo Tesla Model 3 jb (Sketchfab)
+        if (!customParts.frunk && (lowerName.includes('bonnet_dummy') || lowerName.includes('frunk'))) {
+          obj.userData.baseRotX = obj.rotation.x;
+          customParts.frunk = obj;
+        }
+        if (!customParts.trunk && (lowerName.includes('boot_dummy') || lowerName.includes('trunk'))) {
+          obj.userData.baseRotX = obj.rotation.x;
+          customParts.trunk = obj;
+        }
+        if (lowerName === 'wheels_285' || lowerName === 'wheels_001_293' || lowerName.startsWith('wheel_')) {
+          customParts.wheels.push(obj);
+        }
+
         if (obj.isMesh) {
           obj.castShadow = true;
           obj.receiveShadow = true;
-          if (obj.material) {
-            obj.material.envMapIntensity = 1.25;
-          }
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((mat) => {
+            if (!mat) return;
+            mat.envMapIntensity = 1.25;
+            const matName = (mat.name || '').toLowerCase();
+            if ((matName === 'primary' || matName === 'primary_002' || matName.includes('body_paint')) && !customParts.paintMats.includes(mat)) {
+              customParts.paintMats.push(mat);
+            }
+          });
         }
       });
 
-      // Normaliza escala para comprimento padrão (~4.5m) e centraliza no chão
+      // Normaliza escala para comprimento padrão do Model 3 (~4.69m) e centraliza no chão
       const box = new THREE.Box3().setFromObject(model);
       const size = box.getSize(new THREE.Vector3());
       const maxDim = Math.max(size.x, size.y, size.z);
       if (maxDim > 0) {
-        const scale = 4.55 / maxDim;
+        const scale = 4.65 / maxDim;
         model.scale.setScalar(scale);
       }
 
@@ -1523,7 +1447,7 @@
       customCarGroup.add(model);
       customCarModel = model;
 
-      // Oculta o carro geométrico de fallback e ativa a Porsche
+      // Oculta o carro geométrico de fallback e ativa o Tesla Model 3
       carGroup.visible = false;
       state.hasCustomGLB = true;
 
@@ -1532,32 +1456,11 @@
       if (statusEl) statusEl.textContent = `Ativo: ${labelName}`;
       if (rotateBtn) rotateBtn.classList.remove('hidden');
 
-      if (!silent) showToast(`Modelo 3D carregado: ${labelName}`);
+      if (!silent) showToast(`Tesla Model 3 3D carregado: ${labelName}`);
     }
 
-    // Tenta carregar automaticamente ./porsche.glb quando publicado no GitHub/Vercel
-    function autoLoadPorsche() {
-      const statusEl = document.getElementById('glb-status-label');
-      if (window.location.protocol === 'blob:' || window.location.protocol === 'file:') {
-        if (statusEl) statusEl.textContent = 'Pronto para porsche.glb (clique para testar)';
-        return;
-      }
-
-      gltfLoader.load(
-        './porsche.glb',
-        (gltf) => {
-          mountCustomGLB(gltf, 'porsche.glb', true);
-        },
-        undefined,
-        () => {
-          if (statusEl) statusEl.textContent = 'Aguardando porsche.glb na pasta (usando padrão)';
-        }
-      );
-    }
-
-    // Carregamento manual via seletor de arquivo (para testar localmente no PC/Preview)
-    window.handleGLBFile = (event) => {
-      const file = event.target.files && event.target.files[0];
+    // Carrega um arquivo .glb selecionado ou arrastado para a tela
+    function loadGLBFromFile(file) {
       if (!file) return;
       const objectUrl = URL.createObjectURL(file);
       const statusEl = document.getElementById('glb-status-label');
@@ -1577,9 +1480,65 @@
           console.error(err);
         }
       );
+    }
+
+    // Tenta carregar automaticamente ./tesla.glb (ou tesla_model_3.glb) quando hospedado
+    function autoLoadTesla() {
+      const statusEl = document.getElementById('glb-status-label');
+      if (window.location.protocol === 'blob:' || window.location.protocol === 'file:') {
+        if (statusEl) statusEl.textContent = 'Arraste seu tesla.glb na tela ou clique no botão';
+        return;
+      }
+
+      const candidates = ['./tesla.glb', './tesla_model_3.glb', './tesla-model-3.glb'];
+      const tryNext = (idx) => {
+        if (idx >= candidates.length) {
+          if (statusEl) statusEl.textContent = 'Salve o arquivo como tesla.glb ou arraste aqui';
+          return;
+        }
+        const path = candidates[idx];
+        gltfLoader.load(
+          path,
+          (gltf) => mountCustomGLB(gltf, path.replace('./', ''), true),
+          undefined,
+          () => tryNext(idx + 1)
+        );
+      };
+      tryNext(0);
+    }
+
+    // Suporte a Arrastar e Soltar (.glb) diretamente sobre o painel 3D
+    const leftPanelEl = document.getElementById('left-panel');
+    const dropOverlayEl = document.getElementById('glb-drop-overlay');
+    if (leftPanelEl && dropOverlayEl) {
+      leftPanelEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropOverlayEl.classList.remove('hidden');
+      });
+      leftPanelEl.addEventListener('dragleave', (e) => {
+        if (!leftPanelEl.contains(e.relatedTarget)) {
+          dropOverlayEl.classList.add('hidden');
+        }
+      });
+      leftPanelEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropOverlayEl.classList.add('hidden');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file && (file.name.toLowerCase().endsWith('.glb') || file.name.toLowerCase().endsWith('.gltf'))) {
+          loadGLBFromFile(file);
+        } else {
+          showToast('Solte um arquivo 3D no formato .glb ou .gltf');
+        }
+      });
+    }
+
+    // Carregamento manual via seletor de arquivo
+    window.handleGLBFile = (event) => {
+      const file = event.target.files && event.target.files[0];
+      loadGLBFromFile(file);
     };
 
-    // Gira a Porsche 90° caso o eixo frontal do arquivo baixado venha virado
+    // Gira o Tesla 90° caso o eixo frontal do arquivo baixado venha virado
     window.rotateCustomCar = () => {
       if (!state.hasCustomGLB) {
         showToast('Carregue um arquivo .glb primeiro');
@@ -1662,10 +1621,40 @@
     };
 
     const SUPERCHARGER_PINS = [
-      { name: 'Supercharger Paulista', coords: [-46.6520, -23.5638] },
-      { name: 'Supercharger Ibirapuera', coords: [-46.6576, -23.5874] },
-      { name: 'Supercharger Jardins', coords: [-46.6705, -23.5662] }
+      { name: 'Supercharger Centro', coords: [-46.6520, -23.5638] },
+      { name: 'Supercharger Sul', coords: [-46.6576, -23.5874] },
+      { name: 'Supercharger Oeste', coords: [-46.6705, -23.5662] }
     ];
+
+    // Recalcula destinos rápidos e pinos de Supercharger ao redor da localização atual do usuário
+    function updateLocalDestinations(lng, lat, cityLabel = 'Sua região') {
+      DESTINATIONS.casa.name = `Casa — ${cityLabel}`;
+      DESTINATIONS.casa.coords = [lng - 0.013, lat - 0.008];
+      DESTINATIONS.casa.fallbackRoute = [[lng, lat], [lng - 0.006, lat - 0.004], [lng - 0.013, lat - 0.008]];
+
+      DESTINATIONS.trabalho.name = `Trabalho — ${cityLabel}`;
+      DESTINATIONS.trabalho.coords = [lng + 0.018, lat - 0.014];
+      DESTINATIONS.trabalho.fallbackRoute = [[lng, lat], [lng + 0.009, lat - 0.007], [lng + 0.018, lat - 0.014]];
+
+      DESTINATIONS.supercharger.name = `Supercharger V4 — ${cityLabel}`;
+      DESTINATIONS.supercharger.coords = [lng + 0.011, lat + 0.015];
+      DESTINATIONS.supercharger.fallbackRoute = [[lng, lat], [lng + 0.005, lat + 0.008], [lng + 0.011, lat + 0.015]];
+
+      SUPERCHARGER_PINS[0].coords = [lng + 0.006, lat - 0.005];
+      SUPERCHARGER_PINS[1].coords = [lng + 0.011, lat + 0.015];
+      SUPERCHARGER_PINS[2].coords = [lng - 0.012, lat + 0.007];
+
+      const subCasa = document.getElementById('dest-sub-casa');
+      const subTrab = document.getElementById('dest-sub-trabalho');
+      const subSc = document.getElementById('dest-sub-supercharger');
+      if (subCasa) subCasa.textContent = cityLabel;
+      if (subTrab) subTrab.textContent = `Centro • ${cityLabel}`;
+      if (subSc) subSc.textContent = `${cityLabel} • 250 kW`;
+
+      if (state.showChargers) {
+        mapController.setChargersVisible(true);
+      }
+    }
 
     const MAP_STYLES = {
       dark: 'https://tiles.openfreemap.org/styles/dark',
@@ -1908,33 +1897,137 @@
     const mapController = createMapController();
 
     // =========================================================================
-    // 4. NAVEGAÇÃO OSRM REAL + FALLBACK + ATALHOS VERTICAIS
+    // 3B. GEOLOCALIZAÇÃO REAL (GPS DO NAVEGADOR + FALLBACK POR REDE IP)
     // =========================================================================
-    window.toggleNavDropdown = () => {
-      document.getElementById('nav-dropdown').classList.toggle('hidden');
+    let gpsWatchId = null;
+
+    function applyUserLocation(lng, lat, sourceLabel, cityLabel = 'Localização Atual', showMsg = true) {
+      currentCarLngLat = [lng, lat];
+      state.gpsLocated = true;
+
+      mapController.setCarPosition(currentCarLngLat);
+      mapController.recenter(currentCarLngLat);
+      updateLocalDestinations(lng, lat, cityLabel);
+
+      const gpsBtn = document.getElementById('btn-map-gps');
+      if (gpsBtn) {
+        gpsBtn.classList.remove('animate-pulse', 'text-amber-500');
+        gpsBtn.classList.add('text-emerald-500', 'border-emerald-500/50');
+      }
+
+      if (showMsg) showToast(sourceLabel);
+    }
+
+    async function fallbackIPLocation(manualTrigger) {
+      try {
+        const res = await fetch('https://get.geojs.io/v1/ip/geo.json');
+        if (!res.ok) throw new Error('IP geo indisponível');
+        const data = await res.json();
+        const lat = parseFloat(data.latitude);
+        const lng = parseFloat(data.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error('Coordenadas inválidas');
+
+        const city = data.city || data.region || 'Sua Região';
+        applyUserLocation(
+          lng,
+          lat,
+          `Localização aproximada: ${city} (ative o GPS para precisão exata)`,
+          city,
+          manualTrigger || !state.gpsLocated
+        );
+      } catch (err) {
+        const gpsBtn = document.getElementById('btn-map-gps');
+        if (gpsBtn) gpsBtn.classList.remove('animate-pulse', 'text-amber-500');
+        if (manualTrigger) {
+          showToast('Permita o acesso à localização no navegador (HTTPS) para usar o GPS');
+        }
+      }
+    }
+
+    window.locateUser = (manualTrigger = false) => {
+      const gpsBtn = document.getElementById('btn-map-gps');
+      if (gpsBtn) {
+        gpsBtn.classList.remove('text-emerald-500', 'border-emerald-500/50');
+        gpsBtn.classList.add('animate-pulse', 'text-amber-500');
+      }
+
+      if (!('geolocation' in navigator)) {
+        fallbackIPLocation(manualTrigger);
+        return;
+      }
+
+      if (manualTrigger) {
+        showToast('Buscando sua localização GPS...');
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const { longitude, latitude } = pos.coords;
+          let cityLabel = 'Sua Localização';
+          try {
+            const revRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=12`);
+            if (revRes.ok) {
+              const rev = await revRes.json();
+              cityLabel = (rev.address && (rev.address.city || rev.address.town || rev.address.village || rev.address.municipality)) || cityLabel;
+            }
+          } catch (e) {}
+
+          applyUserLocation(longitude, latitude, `GPS conectado: ${cityLabel}`, cityLabel, true);
+
+          // Acompanhamento contínuo em tempo real enquanto não houver rota simulada ativa
+          if (gpsWatchId === null) {
+            try {
+              gpsWatchId = navigator.geolocation.watchPosition(
+                (watchPos) => {
+                  if (activeRouteCoords.length === 0) {
+                    currentCarLngLat = [watchPos.coords.longitude, watchPos.coords.latitude];
+                    mapController.setCarPosition(currentCarLngLat);
+                  }
+                },
+                () => {},
+                { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+              );
+            } catch (e) {}
+          }
+        },
+        () => {
+          // Caso o navegador/iframe bloqueie GPS direto, usa fallback por IP automaticamente
+          fallbackIPLocation(manualTrigger);
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+      );
     };
 
-    window.navigateTo = async (key) => {
-      const dest = DESTINATIONS[key];
-      if (!dest) return;
+    // =========================================================================
+    // 4. NAVEGAÇÃO OSRM REAL + BUSCA NOMINATIM + ATALHOS VERTICAIS
+    // =========================================================================
+    window.toggleNavDropdown = () => {
+      const dd = document.getElementById('nav-dropdown');
+      dd.classList.toggle('hidden');
+      if (!dd.classList.contains('hidden')) {
+        const input = document.getElementById('nav-search-input');
+        if (input) setTimeout(() => input.focus(), 60);
+      }
+    };
 
+    async function routeToCoordinates(destName, destCoords, fallbackRouteCoords, arrivalBat = '82%') {
       document.getElementById('nav-dropdown').classList.add('hidden');
-      document.getElementById('nav-search-label').textContent = dest.name;
-      document.getElementById('route-dest-name').textContent = dest.name;
-      document.getElementById('route-dest-info').textContent = `${dest.eta} • ${dest.dist} • Chegada com ${dest.arrivalBat}`;
+      document.getElementById('nav-search-label').textContent = destName;
+      document.getElementById('route-dest-name').textContent = destName;
+      document.getElementById('route-dest-info').textContent = `Calculando rota... • Chegada com ${arrivalBat}`;
       document.getElementById('active-route-card').classList.remove('hidden');
 
-      let coords = dest.fallbackRoute;
+      let coords = fallbackRouteCoords || [currentCarLngLat, destCoords];
       try {
-        const url = `https://router.project-osrm.org/route/v1/driving/${currentCarLngLat[0]},${currentCarLngLat[1]};${dest.coords[0]},${dest.coords[1]}?overview=full&geometries=geojson`;
+        const url = `https://router.project-osrm.org/route/v1/driving/${currentCarLngLat[0]},${currentCarLngLat[1]};${destCoords[0]},${destCoords[1]}?overview=full&geometries=geojson`;
         const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
           if (data.routes && data.routes[0]) {
             coords = data.routes[0].geometry.coordinates;
-            const mins = Math.max(2, Math.round(data.routes[0].duration / 60));
+            const mins = Math.max(1, Math.round(data.routes[0].duration / 60));
             const kms = (data.routes[0].distance / 1000).toFixed(1).replace('.', ',');
-            document.getElementById('route-dest-info').textContent = `${mins} min • ${kms} km • Chegada com ${dest.arrivalBat}`;
+            document.getElementById('route-dest-info').textContent = `${mins} min • ${kms} km • Chegada com ${arrivalBat}`;
           }
         }
       } catch (err) {
@@ -1944,7 +2037,40 @@
       activeRouteCoords = coords;
       routeProgressIndex = 0;
       mapController.setRoute(activeRouteCoords);
-      showToast(`Rota 3D traçada para ${dest.name}`);
+      showToast(`Rota 3D traçada para ${destName}`);
+    }
+
+    window.searchAndNavigate = async (event) => {
+      event.preventDefault();
+      const input = document.getElementById('nav-search-input');
+      const query = input ? input.value.trim() : '';
+      if (!query) return;
+
+      showToast(`Buscando "${query}"...`);
+      try {
+        const [lng, lat] = currentCarLngLat;
+        const viewbox = `${lng - 0.5},${lat + 0.5},${lng + 0.5},${lat - 0.5}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=${viewbox}&q=${encodeURIComponent(query)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Erro na busca');
+        const results = await res.json();
+        if (!results || results.length === 0) {
+          showToast('Endereço não encontrado. Tente incluir a cidade.');
+          return;
+        }
+        const hit = results[0];
+        const shortName = hit.display_name.split(',').slice(0, 2).join(', ');
+        input.value = '';
+        await routeToCoordinates(shortName, [parseFloat(hit.lon), parseFloat(hit.lat)]);
+      } catch (err) {
+        showToast('Não foi possível pesquisar o endereço agora');
+      }
+    };
+
+    window.navigateTo = async (key) => {
+      const dest = DESTINATIONS[key];
+      if (!dest) return;
+      await routeToCoordinates(dest.name, dest.coords, dest.fallbackRoute, dest.arrivalBat);
     };
 
     window.cancelNavigation = () => {
@@ -1957,136 +2083,10 @@
     };
 
     window.recenterMap = () => {
-      mapController.recenter(currentCarLngLat);
-    };
-
-    window.toggleMapPitch = () => {
-      state.mapPitch3D = !state.mapPitch3D;
-      const btn = document.getElementById('btn-map-3d');
-      btn.textContent = state.mapPitch3D ? '3D' : 'N';
-      mapController.setPitch3D(state.mapPitch3D);
-    };
-
-    window.toggleMapChargers = () => {
-      state.showChargers = !state.showChargers;
-      const btn = document.getElementById('btn-map-chargers');
-      btn.classList.toggle('text-red-500', state.showChargers);
-      btn.classList.toggle('border-red-500/60', state.showChargers);
-      mapController.setChargersVisible(state.showChargers);
-      showToast(state.showChargers ? 'Superchargers exibidos no mapa' : 'Superchargers ocultados');
-    };
-
-    window.toggleNavMute = () => {
-      state.navMuted = !state.navMuted;
-      const btn = document.getElementById('btn-map-mute');
-      btn.classList.toggle('opacity-45', state.navMuted);
-      showToast(state.navMuted ? 'Voz do GPS silenciada' : 'Voz do GPS ativada');
-    };
-
-    // =========================================================================
-    // 5. CONTROLES DO VEÍCULO, MODO TELA CHEIA V12, CARTÕES E MENU 2 COLUNAS
-    // =========================================================================
-    let cameraLerpTarget = PARK_CAM_POS.clone();
-    let shouldLerpCamera = false;
-
-    function applyPanelLayout() {
-      const left = document.getElementById('left-panel');
-      const right = document.getElementById('right-panel');
-      if (!left || !right) return;
-      if (state.panelExpanded) {
-        left.classList.remove('md:w-[36%]');
-        left.classList.add('md:w-[62%]');
-        right.classList.remove('md:w-[64%]');
-        right.classList.add('md:w-[38%]');
+      if (!state.gpsLocated) {
+        locateUser(true);
       } else {
-        left.classList.remove('md:w-[62%]');
-        left.classList.add('md:w-[36%]');
-        right.classList.remove('md:w-[38%]');
-        right.classList.add('md:w-[64%]');
-      }
-      setTimeout(() => mapController.resize(), 580);
-    }
-
-    window.togglePanelExpand = () => {
-      state.panelExpanded = !state.panelExpanded;
-      applyPanelLayout();
-    };
-
-    window.setBottomCard = (idx) => {
-      state.activeCard = ((idx % 3) + 3) % 3;
-      [0, 1, 2].forEach(i => {
-        const slide = document.getElementById(`card-slide-${i}`);
-        const dot = document.getElementById(`card-dot-${i}`);
-        if (slide) slide.classList.toggle('hidden', i !== state.activeCard);
-        if (dot) {
-          dot.className = i === state.activeCard
-            ? 'w-4 h-1.5 rounded-full bg-zinc-800 dark:bg-white transition-all'
-            : 'w-1.5 h-1.5 rounded-full bg-zinc-400/50 transition-all';
-        }
-      });
-    };
-
-    window.cycleBottomCard = (dir) => {
-      setBottomCard(state.activeCard + dir);
-    };
-
-    const CAR_TAB_TITLES = {
-      controls: 'Controles',
-      driving: 'Condução',
-      charging: 'Carregamento',
-      lights: 'Luzes',
-      display: 'Ecrã',
-      software: 'Software & Modelo 3D'
-    };
-
-    window.setCarModalTab = (tabId) => {
-      const titleEl = document.getElementById('car-modal-title');
-      if (titleEl) titleEl.textContent = CAR_TAB_TITLES[tabId] || 'Controles';
-
-      Object.keys(CAR_TAB_TITLES).forEach(id => {
-        const panel = document.getElementById(`tab-panel-${id}`);
-        const btn = document.getElementById(`tab-btn-${id}`);
-        if (panel) panel.classList.toggle('hidden', id !== tabId);
-        if (btn) {
-          btn.className = id === tabId
-            ? 'car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-left bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm transition-all'
-            : 'car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/50 transition-all';
-        }
-      });
-    };
-
-    window.setDrivingOption = (group, value) => {
-      const ids = group === 'accel' ? ['chill', 'sport'] : ['comfort', 'standard', 'sport'];
-      ids.forEach(id => {
-        const el = document.getElementById(`${group}-${id}`);
-        if (!el) return;
-        el.className = id === value
-          ? 'py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all'
-          : 'py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all';
-      });
-      showToast(group === 'accel' ? `Aceleração: ${value.toUpperCase()}` : `Direção: ${value.toUpperCase()}`);
-    };
-
-    window.updateChargeLimit = (val) => {
-      const el = document.getElementById('charge-limit-val');
-      if (el) el.textContent = `${val}%`;
-    };
-
-    window.toggleDefrost = (which) => {
-      if (which === 'front') {
-        state.defrostFront = !state.defrostFront;
-        const btn = document.getElementById('btn-defrost-front');
-        if (btn) btn.className = state.defrostFront
-          ? 'hidden lg:flex p-2 rounded-xl text-amber-500 bg-amber-500/15 transition-colors'
-          : 'hidden lg:flex p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors';
-        showToast(state.defrostFront ? 'Desembaçador dianteiro ligado' : 'Desembaçador dianteiro desligado');
-      } else {
-        state.defrostRear = !state.defrostRear;
-        const btn = document.getElementById('btn-defrost-rear');
-        if (btn) btn.className = state.defrostRear
-          ? 'hidden lg:flex p-2 rounded-xl text-amber-500 bg-amber-500/15 transition-colors'
-          : 'hidden lg:flex p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-900 transition-colors';
-        showToast(state.defrostRear ? 'Desembaçador traseiro ligado' : 'Desembaçador traseiro desligado');
+        mapController.recenter(currentCarLngLat);
       }
     };
 
@@ -2180,6 +2180,11 @@
 
     window.setCarColor = (hex, name) => {
       bodyPaintMat.color.set(hex);
+      // Aplica a cor também nos materiais de pintura do modelo Tesla Model 3 .GLB
+      customParts.paintMats.forEach((mat) => {
+        mat.color.set(hex);
+        mat.needsUpdate = true;
+      });
       document.getElementById('paint-name-label').textContent = name;
       showToast(`Pintura alterada: ${name}`);
     };
@@ -2500,22 +2505,22 @@
         if (state.powerLevel >= 0) {
           barPos.style.width = `${(state.powerLevel * 50).toFixed(1)}%`;
           barNeg.style.width = '0%';
-        } else {
-          barNeg.style.width = `${(Math.abs(state.powerLevel) * 50).toFixed(1)}%`;
-          barPos.style.width = '0%';
-        }
-      }
-
-      // Luz de freio intensa durante frenagem ou parado em D
-      const isBrakingVisual = state.braking || (state.gear === 'D' && state.speed === 0);
-      taillightMat.color.setHex(isBrakingVisual ? 0xff2a2a : 0x991b1b);
-
-      // Animação articulada do modelo padrão
+      // Animação articulada do modelo padrão e do Tesla Model 3 .GLB
       const targetFrunkRot = state.frunkOpen ? -0.62 : 0;
       frunkPivot.rotation.x += (targetFrunkRot - frunkPivot.rotation.x) * 8 * dt;
+      if (customParts.frunk) {
+        const baseFrunk = customParts.frunk.userData.baseRotX || 0;
+        const targetCustomFrunk = baseFrunk + (state.frunkOpen ? -0.58 : 0);
+        customParts.frunk.rotation.x += (targetCustomFrunk - customParts.frunk.rotation.x) * 8 * dt;
+      }
 
       const targetTrunkRot = state.trunkOpen ? 0.72 : 0;
       trunkPivot.rotation.x += (targetTrunkRot - trunkPivot.rotation.x) * 8 * dt;
+      if (customParts.trunk) {
+        const baseTrunk = customParts.trunk.userData.baseRotX || 0;
+        const targetCustomTrunk = baseTrunk + (state.trunkOpen ? 0.65 : 0);
+        customParts.trunk.rotation.x += (targetCustomTrunk - customParts.trunk.rotation.x) * 8 * dt;
+      }
 
       const targetChargeRot = state.chargePortOpen ? -1.1 : 0;
       chargeFlapPivot.rotation.y += (targetChargeRot - chargeFlapPivot.rotation.y) * 10 * dt;
@@ -2531,6 +2536,7 @@
       if (Math.abs(linearMetersPerSec) > 0.05) {
         const wheelAngularVel = linearMetersPerSec / 0.34;
         wheels.forEach(w => { w.rotation.x += wheelAngularVel * dt; });
+        customParts.wheels.forEach(w => { w.rotation.x += wheelAngularVel * dt; });
 
         dashes.forEach(d => {
           d.position.z -= linearMetersPerSec * dt;
@@ -2603,7 +2609,8 @@
       renderTrack();
       updateClock();
       setInterval(updateClock, 10000);
-      autoLoadPorsche();
+      autoLoadTesla();
+      locateUser(false);
       requestAnimationFrame(animate);
     }
 
