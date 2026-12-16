@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Fiat Fiorino — Interface 3D Estilo Tesla V12</title>
+  <title>Porsche — Interface 3D Estilo Tesla V12</title>
 
   <!-- Fonte Inter (estilo minimalista Tesla) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,26 +168,7 @@
       <!-- Canvas Three.js Ocupando Todo o Fundo do Painel Esquerdo -->
       <div id="three-container" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
 
-      <!-- Modelo 3D Incorporado da Fiat Fiorino (Sketchfab) -->
-      <div id="sketchfab-container" class="absolute inset-0 w-full h-full z-10 bg-[#1a1c22]">
-        <iframe
-          id="fiorino-iframe"
-          title="Fiat Fiorino"
-          class="w-full h-full border-0"
-          frameborder="0"
-          allowfullscreen
-          mozallowfullscreen="true"
-          webkitallowfullscreen="true"
-          allow="autoplay; fullscreen; xr-spatial-tracking"
-          xr-spatial-tracking
-          execution-while-out-of-viewport
-          execution-while-not-rendered
-          web-share
-          src="https://sketchfab.com/models/cabfbf8de05d43b0b89cc827e3b5c65a/embed?autostart=1&ui_theme=dark&ui_infos=0&ui_inspector=0&ui_stop=0&ui_ar=0&ui_help=0&ui_settings=0&ui_vr=0&ui_fullscreen=0&ui_annotations=0"
-        ></iframe>
-      </div>
-
-      <!-- Botões Flutuantes Projetados em 3D sobre o Veículo (Visíveis no Modo P / Three.js) -->
+      <!-- Botões Flutuantes Projetados em 3D sobre o Veículo (Visíveis no Modo P) -->
       <div id="car-3d-pills-layer" class="absolute inset-0 pointer-events-none z-20 transition-opacity duration-300">
         <!-- Frunk -->
         <button id="pill-frunk" onclick="toggleFrunk()" class="car-3d-pill pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 text-[11px] font-semibold hover:scale-105 active:scale-95">
@@ -272,19 +253,16 @@
           </div>
         </div>
 
-        <!-- Seletor de Visualização 3D (Fiat Fiorino Sketchfab <-> Pista Three.js) -->
+        <!-- Controle do Modelo Porsche .GLB (Carregar local ou girar orientação) -->
         <div id="orbit-hint" class="pointer-events-auto flex flex-wrap items-center gap-1.5 mt-0.5">
-          <div class="inline-flex items-center p-0.5 rounded-full glass-panel bg-white/80 dark:bg-zinc-900/80 border border-zinc-300/80 dark:border-zinc-700/80 shadow-sm">
-            <button onclick="setCarViewMode('sketchfab')" id="btn-view-sketchfab" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold transition-all">
-              Fiat Fiorino 3D
-            </button>
-            <button onclick="setCarViewMode('threejs')" id="btn-view-threejs" class="px-2.5 py-0.5 rounded-full text-[10px] font-medium transition-all">
-              Pista 3D
-            </button>
-          </div>
-          <a href="https://sketchfab.com/3d-models/fiat-fiorino-cabfbf8de05d43b0b89cc827e3b5c65a" target="_blank" rel="nofollow noopener" id="sketchfab-credit" class="px-2 py-0.5 rounded-full glass-panel bg-black/35 text-[9px] text-zinc-200 hover:text-white transition-colors">
-            Ale Arts 3D • Sketchfab
-          </a>
+          <input type="file" id="glb-file-input" accept=".glb,.gltf" class="hidden" onchange="handleGLBFile(event)" />
+          <button onclick="document.getElementById('glb-file-input').click()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-panel bg-white/80 dark:bg-zinc-900/80 border border-zinc-300/80 dark:border-zinc-700/80 text-[10px] font-semibold hover:border-blue-500/60 transition-all shadow-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+            <span id="glb-status-label">Carregar porsche.glb</span>
+          </button>
+          <button id="btn-rotate-glb" onclick="rotateCustomCar()" title="Girar modelo 90° caso a frente esteja virada" class="hidden px-2.5 py-1 rounded-full glass-panel bg-white/80 dark:bg-zinc-900/80 border border-zinc-300/80 dark:border-zinc-700/80 text-[10px] font-medium hover:border-blue-500/60 transition-all shadow-sm">
+            ↻ Girar 90°
+          </button>
         </div>
       </div>
 
@@ -292,19 +270,6 @@
       <!-- BASE DO PAINEL ESQUERDO: CONTROLES DE DIREÇÃO + MEDIA PLAYER      -->
       <!-- ================================================================= -->
       <div class="p-3 sm:p-4 flex flex-col gap-2.5 z-30 pointer-events-none">
-
-        <!-- Atalhos Rápidos da Fiat Fiorino (Visíveis em P no modo Sketchfab) -->
-        <div id="fiorino-quick-bar" class="pointer-events-auto flex items-center justify-center gap-2">
-          <button id="btn-quick-frunk" onclick="toggleFrunk()" class="glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md hover:scale-105 active:scale-95 transition-all">
-            Capô
-          </button>
-          <button id="btn-quick-trunk" onclick="toggleTrunk()" class="glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md hover:scale-105 active:scale-95 transition-all">
-            Baú Traseiro
-          </button>
-          <button id="btn-quick-lock" onclick="toggleLock()" class="glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-300/80 dark:border-zinc-700/80 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md hover:scale-105 active:scale-95 transition-all">
-            Travar
-          </button>
-        </div>
 
         <!-- Controles de Condução (Visíveis apenas em D ou R) -->
         <div id="drive-controls" class="hidden pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/85 border border-zinc-200/80 dark:border-zinc-700/80 rounded-2xl px-3 py-2 shadow-lg flex items-center justify-between gap-2">
@@ -504,7 +469,7 @@
       <div class="flex items-center justify-between mb-4">
         <div>
           <h2 class="text-base font-semibold">Controles do Veículo</h2>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400">Fiat Fiorino • Interface Estilo Tesla V12</p>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Porsche 3D • Interface Estilo Tesla V12</p>
         </div>
         <button onclick="closeAllModals()" class="p-1.5 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -785,6 +750,9 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     // =========================================================================
     // 1. ESTADO GLOBAL DO VEÍCULO E DA INTERFACE
@@ -792,7 +760,7 @@
     const state = {
       darkMode: true,
       mapPitch3D: true,
-      viewMode: 'sketchfab',
+      hasCustomGLB: false,
       gear: 'P',
       speed: 0,
       accelerating: false,
@@ -844,6 +812,10 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
+
+    // Iluminação de estúdio (HDR procedural) para reflexos realistas na pintura da Porsche .glb
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -1136,6 +1108,92 @@
       carGroup.add(caliper);
     });
 
+    // =========================================================================
+    // 2B. CARREGADOR DO MODELO 3D REAL DA PORSCHE (./porsche.glb)
+    // =========================================================================
+    const customCarGroup = new THREE.Group();
+    scene.add(customCarGroup);
+
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    function loadPorscheGLB(url, label = 'Porsche 3D (.glb)', isAutoLoad = false) {
+      const statusEl = document.getElementById('glb-status-label');
+      if (!isAutoLoad && statusEl) statusEl.textContent = 'Carregando Porsche...';
+
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          // Remove modelo anterior se existir
+          while (customCarGroup.children.length > 0) {
+            customCarGroup.remove(customCarGroup.children[0]);
+          }
+
+          const model = gltf.scene;
+
+          // Calcula dimensões originais para escalar e centralizar a Porsche perfeitamente na pista
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          const maxHoriz = Math.max(size.x, size.z, 0.001);
+          const scale = 4.45 / maxHoriz;
+          model.scale.setScalar(scale);
+
+          // Recalcula caixa após escala para apoiar os pneus exatamente no piso (y = 0)
+          const scaledBox = new THREE.Box3().setFromObject(model);
+          const center = scaledBox.getCenter(new THREE.Vector3());
+          model.position.x -= center.x;
+          model.position.z -= center.z;
+          model.position.y -= scaledBox.min.y;
+
+          // Ativa sombras em todas as peças do modelo
+          model.traverse((node) => {
+            if (node.isMesh) {
+              node.castShadow = true;
+              node.receiveShadow = true;
+            }
+          });
+
+          customCarGroup.add(model);
+          customCarGroup.rotation.y = 0;
+
+          // Oculta o carro geométrico de fallback e exibe a Porsche real
+          carGroup.visible = false;
+          state.hasCustomGLB = true;
+
+          if (statusEl) statusEl.textContent = label;
+          const rotateBtn = document.getElementById('btn-rotate-glb');
+          if (rotateBtn) rotateBtn.classList.remove('hidden');
+
+          if (!isAutoLoad) {
+            showToast('Porsche 3D carregada com sucesso!');
+          }
+        },
+        undefined,
+        () => {
+          // Se ./porsche.glb ainda não existir (ex: no Preview), mantém o carro 3D padrão sem erro
+          if (!isAutoLoad) {
+            if (statusEl) statusEl.textContent = 'Erro ao abrir .glb';
+            showToast('Não foi possível ler o arquivo .glb selecionado');
+          }
+        }
+      );
+    }
+
+    window.handleGLBFile = (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const objectUrl = URL.createObjectURL(file);
+      loadPorscheGLB(objectUrl, file.name, false);
+    };
+
+    window.rotateCustomCar = () => {
+      customCarGroup.rotation.y += Math.PI / 2;
+      showToast('Orientação da Porsche ajustada em 90°');
+    };
+
     // Projeção dos botões flutuantes 3D (Frunk, Porta-malas, Carga, Trava)
     const pillAnchors = [
       { id: 'pill-frunk', pos: new THREE.Vector3(0, 0.98, 1.68) },
@@ -1148,7 +1206,7 @@
 
     function update3DPills() {
       if (!pillsLayer) return;
-      const showPills = state.gear === 'P' && state.viewMode === 'threejs';
+      const showPills = state.gear === 'P';
       pillsLayer.style.opacity = showPills ? '1' : '0';
       pillsLayer.style.pointerEvents = 'none';
 
@@ -1488,40 +1546,6 @@
     let cameraLerpTarget = PARK_CAM_POS.clone();
     let shouldLerpCamera = false;
 
-    function syncFiorinoQuickBar() {
-      const quickBar = document.getElementById('fiorino-quick-bar');
-      if (!quickBar) return;
-      const showQuickBar = state.viewMode === 'sketchfab' && state.gear === 'P';
-      quickBar.classList.toggle('hidden', !showQuickBar);
-    }
-
-    window.setCarViewMode = (mode, silent = false) => {
-      state.viewMode = mode;
-      const sketchfabEl = document.getElementById('sketchfab-container');
-      const creditEl = document.getElementById('sketchfab-credit');
-      const btnSk = document.getElementById('btn-view-sketchfab');
-      const btnTh = document.getElementById('btn-view-threejs');
-
-      const isSketchfab = mode === 'sketchfab';
-      sketchfabEl.classList.toggle('hidden', !isSketchfab);
-      creditEl.classList.toggle('hidden', !isSketchfab);
-
-      btnSk.className = isSketchfab
-        ? 'px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500 text-white shadow-sm transition-all'
-        : 'px-2.5 py-0.5 rounded-full text-[10px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-all';
-
-      btnTh.className = !isSketchfab
-        ? 'px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500 text-white shadow-sm transition-all'
-        : 'px-2.5 py-0.5 rounded-full text-[10px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-all';
-
-      syncFiorinoQuickBar();
-      update3DPills();
-
-      if (!silent) {
-        showToast(isSketchfab ? 'Visualização: Fiat Fiorino 3D (Sketchfab)' : 'Visualização: Pista Animada (Three.js)');
-      }
-    };
-
     window.setGear = (gear) => {
       state.gear = gear;
 
@@ -1561,7 +1585,6 @@
         updateSpeed(0);
       }
 
-      syncFiorinoQuickBar();
       updateHeadlightsVisual();
     };
 
@@ -1611,30 +1634,18 @@
       state.frunkOpen = !state.frunkOpen;
       const dot = document.getElementById('dot-frunk');
       const label = document.getElementById('label-frunk');
-      const quickBtn = document.getElementById('btn-quick-frunk');
       if (dot) dot.className = state.frunkOpen ? 'w-1.5 h-1.5 rounded-full bg-blue-500' : 'w-1.5 h-1.5 rounded-full bg-zinc-400';
       if (label) label.textContent = state.frunkOpen ? 'Frunk Aberto' : 'Frunk';
-      if (quickBtn) {
-        quickBtn.textContent = state.frunkOpen ? 'Capô Aberto' : 'Capô';
-        quickBtn.classList.toggle('ring-2', state.frunkOpen);
-        quickBtn.classList.toggle('ring-blue-500', state.frunkOpen);
-      }
-      if (!silent) showToast(state.frunkOpen ? 'Capô aberto' : 'Capô fechado');
+      if (!silent) showToast(state.frunkOpen ? 'Frunk aberto' : 'Frunk fechado');
     };
 
     window.toggleTrunk = (silent = false) => {
       state.trunkOpen = !state.trunkOpen;
       const dot = document.getElementById('dot-trunk');
       const label = document.getElementById('label-trunk');
-      const quickBtn = document.getElementById('btn-quick-trunk');
       if (dot) dot.className = state.trunkOpen ? 'w-1.5 h-1.5 rounded-full bg-blue-500' : 'w-1.5 h-1.5 rounded-full bg-zinc-400';
       if (label) label.textContent = state.trunkOpen ? 'Aberto' : 'Porta-malas';
-      if (quickBtn) {
-        quickBtn.textContent = state.trunkOpen ? 'Baú Aberto' : 'Baú Traseiro';
-        quickBtn.classList.toggle('ring-2', state.trunkOpen);
-        quickBtn.classList.toggle('ring-blue-500', state.trunkOpen);
-      }
-      if (!silent) showToast(state.trunkOpen ? 'Baú traseiro aberto' : 'Baú traseiro fechado');
+      if (!silent) showToast(state.trunkOpen ? 'Porta-malas aberto' : 'Porta-malas fechado');
     };
 
     window.toggleChargePort = (silent = false) => {
@@ -1651,10 +1662,8 @@
       const pathUnlocked = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path>';
       const iconCar = document.getElementById('icon-car-lock');
       const iconTop = document.getElementById('icon-top-lock');
-      const quickLock = document.getElementById('btn-quick-lock');
       if (iconCar) iconCar.innerHTML = state.locked ? pathLocked : pathUnlocked;
       if (iconTop) iconTop.innerHTML = state.locked ? pathLocked : pathUnlocked;
-      if (quickLock) quickLock.textContent = state.locked ? 'Travar' : 'Destravado';
 
       // Piscada rápida dos faróis ao trancar/destrancar
       leftBeam.visible = true;
@@ -1969,12 +1978,9 @@
         }
       }
 
-      // Renderiza Three.js apenas quando o modo Pista 3D estiver ativo (economiza GPU no modo Sketchfab)
-      if (state.viewMode === 'threejs') {
-        controls.update();
-        update3DPills();
-        renderer.render(scene, camera);
-      }
+      controls.update();
+      update3DPills();
+      renderer.render(scene, camera);
     }
 
     // ResizeObserver para responsividade fluida de Three.js e Mapa
@@ -1990,8 +1996,12 @@
     });
     resizeObserver.observe(document.body);
 
+    // Tenta carregar ./porsche.glb automaticamente quando publicado no GitHub / Vercel / localhost
+    if (window.location.protocol !== 'blob:' && window.location.protocol !== 'data:') {
+      loadPorscheGLB('./porsche.glb', 'Porsche 3D (.glb)', true);
+    }
+
     // Inicialização
-    setCarViewMode('sketchfab', true);
     setGear('P');
     setHeadlights('auto');
     renderTrack();
