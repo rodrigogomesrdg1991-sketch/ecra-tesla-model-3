@@ -1499,7 +1499,6 @@
       customParts.paintMats = [];
 
       const model = gltf.scene;
-      const rawWheelNodes = [];
       model.traverse((obj) => {
         const lowerName = (obj.name || '').toLowerCase();
 
@@ -1511,9 +1510,6 @@
         if (!customParts.trunk && (lowerName.includes('boot_dummy') || lowerName.includes('trunk'))) {
           obj.userData.baseRotX = obj.rotation.x;
           customParts.trunk = obj;
-        }
-        if (lowerName === 'wheels_285' || lowerName === 'wheels_001_293' || lowerName.startsWith('wheel_')) {
-          rawWheelNodes.push(obj);
         }
 
         if (obj.isMesh) {
@@ -1541,6 +1537,7 @@
       }
 
       // Recalcula caixa após escala para apoiar os pneus exatamente em Y = 0
+      model.updateMatrixWorld(true);
       const scaledBox = new THREE.Box3().setFromObject(model);
       const center = scaledBox.getCenter(new THREE.Vector3());
       model.position.x = -center.x;
@@ -1554,39 +1551,105 @@
       // Atualiza matrizes globais para calcular o centro geométrico real de cada eixo de roda
       customCarGroup.updateMatrixWorld(true);
       const finalCarSize = scaledBox.getSize(new THREE.Vector3());
-      const wheelAxleAxis = finalCarSize.z >= finalCarSize.x ? 'x' : 'z';
+      const carLengthAxis = finalCarSize.z >= finalCarSize.x ? 'z' : 'x';
+      const wheelAxleAxis = carLengthAxis === 'z' ? 'x' : 'z';
 
-      // Evita duplicar nós quando um pai e um filho correspondem ao filtro de rodas
-      const uniqueWheelNodes = rawWheelNodes.filter((node) => {
-        let parent = node.parent;
-        while (parent) {
-          if (rawWheelNodes.includes(parent)) return false;
-          parent = parent.parent;
+      const wheelIncludeRe = /(wheel|tire|tyre|rim|roda|pneu)/i;
+      const wheelExcludeRe = /(steer|volante|caliper|pin[cç]a|brake|freio|susp|shock|spring|fender|arch|well|mud|flap)/i;
+
+      // Mede apenas a geometria da própria malha, ignorando eventuais filhos aninhados
+      const getSingleMeshWorldBox = (mesh) => {
+        if (!mesh.geometry) return new THREE.Box3();
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        if (!mesh.geometry.boundingBox) return new THREE.Box3();
+        return mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+      };
+
+      const isWheelCandidateMesh = (mesh) => {
+        const meshName = mesh.name || '';
+        if (wheelExcludeRe.test(meshName)) return false;
+
+        let matched = wheelIncludeRe.test(meshName);
+
+        // Verifica nós pais na hierarquia (ex.: wheels_285, wheels_001_293)
+        let p = mesh.parent;
+        while (p && p !== customCarGroup) {
+          const pName = p.name || '';
+          if (wheelExcludeRe.test(pName)) return false;
+          if (wheelIncludeRe.test(pName)) matched = true;
+          p = p.parent;
         }
-        return true;
+
+        // Fallback pelo nome do material da roda/pneu
+        if (!matched && mesh.material) {
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const mat of mats) {
+            const mName = (mat && mat.name) || '';
+            if (wheelExcludeRe.test(mName)) return false;
+            if (wheelIncludeRe.test(mName)) matched = true;
+          }
+        }
+
+        return matched;
+      };
+
+      // Coleta cada malha de roda individualmente e separa em eixo dianteiro e traseiro
+      const frontMeshes = [];
+      const rearMeshes = [];
+
+      model.traverse((obj) => {
+        if (!obj.isMesh || !isWheelCandidateMesh(obj)) return;
+
+        const meshBox = getSingleMeshWorldBox(obj);
+        if (meshBox.isEmpty()) return;
+
+        const meshSize = meshBox.getSize(new THREE.Vector3());
+        const centerWorld = meshBox.getCenter(new THREE.Vector3());
+        const centerLocal = customCarGroup.worldToLocal(centerWorld.clone());
+        const minLocal = customCarGroup.worldToLocal(meshBox.min.clone());
+
+        // Descarta malhas que atravessem os dois eixos ou fiquem na parte superior/cabine
+        if (meshSize[carLengthAxis] > finalCarSize[carLengthAxis] * 0.38) return;
+        if (centerLocal.y > finalCarSize.y * 0.65 || minLocal.y > finalCarSize.y * 0.48) return;
+        if (Math.abs(centerLocal[carLengthAxis]) < finalCarSize[carLengthAxis] * 0.12) return;
+
+        if (centerLocal[carLengthAxis] >= 0) {
+          frontMeshes.push({ mesh: obj, box: meshBox });
+        } else {
+          rearMeshes.push({ mesh: obj, box: meshBox });
+        }
       });
 
-      // Cria um pivô no centro exato de cada roda/eixo para girar sem sair do cubo
-      uniqueWheelNodes.forEach((wheelNode) => {
-        const wheelBox = new THREE.Box3().setFromObject(wheelNode);
-        if (wheelBox.isEmpty()) return;
+      // Cria um pivô no centro geométrico exato de cada eixo (dianteiro e traseiro)
+      [
+        { label: 'front', items: frontMeshes },
+        { label: 'rear', items: rearMeshes }
+      ].forEach(({ label, items }) => {
+        if (items.length === 0) return;
 
-        const wheelSize = wheelBox.getSize(new THREE.Vector3());
-        const spanAlongCar = wheelAxleAxis === 'x' ? wheelSize.z : wheelSize.x;
-        if (spanAlongCar > wheelSize.y * 1.6) return;
+        const axleBox = new THREE.Box3();
+        items.forEach(({ box }) => axleBox.union(box));
 
-        const centerWorld = wheelBox.getCenter(new THREE.Vector3());
+        const axleSize = axleBox.getSize(new THREE.Vector3());
+        const centerWorld = axleBox.getCenter(new THREE.Vector3());
         const centerLocal = customCarGroup.worldToLocal(centerWorld.clone());
 
         const pivot = new THREE.Group();
-        pivot.name = `wheel_pivot_${wheelNode.name}`;
+        pivot.name = `wheel_axle_pivot_${label}`;
         pivot.position.copy(centerLocal);
         pivot.userData.axleAxis = wheelAxleAxis;
-        pivot.userData.radius = Math.max(0.2, wheelSize.y * 0.5);
+        pivot.userData.radius = Math.max(0.2, axleSize.y * 0.5);
 
         customCarGroup.add(pivot);
         pivot.updateMatrixWorld(true);
-        pivot.attach(wheelNode);
+
+        items.forEach(({ mesh }) => {
+          // Desacopla eventuais filhos preservando a posição mundial antes de mover para o pivô
+          [...mesh.children].forEach((child) => {
+            customCarGroup.attach(child);
+          });
+          pivot.attach(mesh);
+        });
 
         customParts.wheels.push(pivot);
       });
