@@ -1554,102 +1554,83 @@
       const carLengthAxis = finalCarSize.z >= finalCarSize.x ? 'z' : 'x';
       const wheelAxleAxis = carLengthAxis === 'z' ? 'x' : 'z';
 
-      const wheelIncludeRe = /(wheel|tire|tyre|rim|roda|pneu)/i;
-      const wheelExcludeRe = /(steer|volante|caliper|pin[cç]a|brake|freio|susp|shock|spring|fender|arch|well|mud|flap)/i;
+      const wheelExcludeRe = /(steer|volante|caliper|pin[cç]a|brake|freio|disc|rotor|susp|shock|spring|fender|arch|well|mud|flap|door|porta|bonnet|hood|boot|trunk|body|chassis|glass|light|mirror)/i;
+      const wheelExactNodeRe = /(^|[_\-\s.])(wheels?|tires?|tyres?|rodas?|pneus?)([_\-\s.\d]|$)/i;
 
-      // Mede apenas a geometria da própria malha, ignorando eventuais filhos aninhados
-      const getSingleMeshWorldBox = (mesh) => {
-        if (!mesh.geometry) return new THREE.Box3();
-        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-        if (!mesh.geometry.boundingBox) return new THREE.Box3();
-        return mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-      };
-
-      const isWheelCandidateMesh = (mesh) => {
-        const meshName = mesh.name || '';
-        if (wheelExcludeRe.test(meshName)) return false;
-
-        let matched = wheelIncludeRe.test(meshName);
-
-        // Verifica nós pais na hierarquia (ex.: wheels_285, wheels_001_293)
-        let p = mesh.parent;
-        while (p && p !== customCarGroup) {
-          const pName = p.name || '';
-          if (wheelExcludeRe.test(pName)) return false;
-          if (wheelIncludeRe.test(pName)) matched = true;
-          p = p.parent;
-        }
-
-        // Fallback pelo nome do material da roda/pneu
-        if (!matched && mesh.material) {
-          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          for (const mat of mats) {
-            const mName = (mat && mat.name) || '';
-            if (wheelExcludeRe.test(mName)) return false;
-            if (wheelIncludeRe.test(mName)) matched = true;
-          }
-        }
-
-        return matched;
-      };
-
-      // Coleta cada malha de roda individualmente e separa em eixo dianteiro e traseiro
-      const frontMeshes = [];
-      const rearMeshes = [];
-
+      // 1) Busca primeiro os nós exatos dos eixos do Tesla Model 3 (wheels_285 e wheels_001_293)
+      const explicitWheelNodes = [];
       model.traverse((obj) => {
-        if (!obj.isMesh || !isWheelCandidateMesh(obj)) return;
+        const name = obj.name || '';
+        const lower = name.toLowerCase();
+        if (wheelExcludeRe.test(lower)) return;
 
-        const meshBox = getSingleMeshWorldBox(obj);
-        if (meshBox.isEmpty()) return;
-
-        const meshSize = meshBox.getSize(new THREE.Vector3());
-        const centerWorld = meshBox.getCenter(new THREE.Vector3());
-        const centerLocal = customCarGroup.worldToLocal(centerWorld.clone());
-        const minLocal = customCarGroup.worldToLocal(meshBox.min.clone());
-
-        // Descarta malhas que atravessem os dois eixos ou fiquem na parte superior/cabine
-        if (meshSize[carLengthAxis] > finalCarSize[carLengthAxis] * 0.38) return;
-        if (centerLocal.y > finalCarSize.y * 0.65 || minLocal.y > finalCarSize.y * 0.48) return;
-        if (Math.abs(centerLocal[carLengthAxis]) < finalCarSize[carLengthAxis] * 0.12) return;
-
-        if (centerLocal[carLengthAxis] >= 0) {
-          frontMeshes.push({ mesh: obj, box: meshBox });
-        } else {
-          rearMeshes.push({ mesh: obj, box: meshBox });
+        if (lower === 'wheels_285' || lower === 'wheels_001_293' || lower.startsWith('wheel_') || lower.startsWith('wheels_')) {
+          explicitWheelNodes.push(obj);
         }
       });
 
-      // Cria um pivô no centro geométrico exato de cada eixo (dianteiro e traseiro)
-      [
-        { label: 'front', items: frontMeshes },
-        { label: 'rear', items: rearMeshes }
-      ].forEach(({ label, items }) => {
-        if (items.length === 0) return;
+      // Fallback para outros arquivos .glb: busca nós de roda sem nunca usar "rim" ou nome de material (evita casar com "primary"/"trim")
+      let targetWheelNodes = explicitWheelNodes;
+      if (targetWheelNodes.length === 0) {
+        const fallbackNodes = [];
+        model.traverse((obj) => {
+          const name = obj.name || '';
+          if (!name || wheelExcludeRe.test(name)) return;
+          if (wheelExactNodeRe.test(name)) {
+            fallbackNodes.push(obj);
+          }
+        });
+        // Mantém os nós de nível mais alto entre os candidatos do fallback
+        const fallbackSet = new Set(fallbackNodes);
+        targetWheelNodes = fallbackNodes.filter((node) => {
+          let p = node.parent;
+          while (p) {
+            if (fallbackSet.has(p)) return false;
+            p = p.parent;
+          }
+          return true;
+        });
+      }
 
-        const axleBox = new THREE.Box3();
-        items.forEach(({ box }) => axleBox.union(box));
+      // 2) Ordena do mais profundo para o mais raso e desacopla para customCarGroup mantendo a posição exata no mundo
+      //    (evita que o eixo traseiro fique preso dentro do eixo dianteiro caso estejam aninhados no .glb)
+      const getDepth = (obj) => {
+        let d = 0;
+        let p = obj.parent;
+        while (p) {
+          d++;
+          p = p.parent;
+        }
+        return d;
+      };
 
-        const axleSize = axleBox.getSize(new THREE.Vector3());
-        const centerWorld = axleBox.getCenter(new THREE.Vector3());
+      targetWheelNodes.sort((a, b) => getDepth(b) - getDepth(a));
+      targetWheelNodes.forEach((node) => {
+        customCarGroup.attach(node);
+      });
+      customCarGroup.updateMatrixWorld(true);
+
+      // 3) Cria um pivô centralizado no cubo real de cada eixo (dianteiro e traseiro) sem tocar na carroceria
+      targetWheelNodes.forEach((node, idx) => {
+        const wheelBox = new THREE.Box3().setFromObject(node);
+        if (wheelBox.isEmpty()) return;
+
+        const wheelSize = wheelBox.getSize(new THREE.Vector3());
+        // Ignora nós vazios ou que cubram o comprimento quase inteiro do carro
+        if (wheelSize[carLengthAxis] > finalCarSize[carLengthAxis] * 0.45) return;
+
+        const centerWorld = wheelBox.getCenter(new THREE.Vector3());
         const centerLocal = customCarGroup.worldToLocal(centerWorld.clone());
 
         const pivot = new THREE.Group();
-        pivot.name = `wheel_axle_pivot_${label}`;
+        pivot.name = `wheel_axle_pivot_${idx}`;
         pivot.position.copy(centerLocal);
         pivot.userData.axleAxis = wheelAxleAxis;
-        pivot.userData.radius = Math.max(0.2, axleSize.y * 0.5);
+        pivot.userData.radius = Math.max(0.2, wheelSize.y * 0.5);
 
         customCarGroup.add(pivot);
         pivot.updateMatrixWorld(true);
-
-        items.forEach(({ mesh }) => {
-          // Desacopla eventuais filhos preservando a posição mundial antes de mover para o pivô
-          [...mesh.children].forEach((child) => {
-            customCarGroup.attach(child);
-          });
-          pivot.attach(mesh);
-        });
+        pivot.attach(node);
 
         customParts.wheels.push(pivot);
       });
