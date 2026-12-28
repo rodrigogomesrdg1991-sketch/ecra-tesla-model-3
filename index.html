@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#090a0d" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Tesla Model 3 — Sistema Automotivo Android</title>
+  <meta name="theme-color" content="#090a0d" />
+  <title>Tesla Model 3 — Interface Estilo Tesla V12</title>
 
   <!-- Fonte Inter (estilo minimalista Tesla) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,6 +48,10 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
+  <!-- TensorFlow.js & COCO-SSD para Visão Computacional (Detecção de Carros e Pessoas) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+
   <!-- Import Map para Three.js, OrbitControls, GLTFLoader, DRACOLoader & RoomEnvironment -->
   <script type="importmap">
     {
@@ -62,11 +66,6 @@
     * {
       -webkit-tap-highlight-color: transparent;
       user-select: none;
-      touch-action: manipulation;
-    }
-
-    input[type="text"], input[type="url"] {
-      user-select: text;
     }
 
     html, body {
@@ -94,8 +93,8 @@
     input[type="range"].tesla-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       background: #ffffff;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
@@ -144,10 +143,9 @@
       transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
     }
 
-    /* Safe Area para barras de gestos do Tablet Android */
-    .android-dock-safe {
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      min-height: calc(4rem + env(safe-area-inset-bottom, 0px));
+    /* Safe-area inferior para Android/iPad */
+    .dock-safe-area {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
 
     /* Scrollbar discreta */
@@ -158,10 +156,10 @@
 </head>
 <body class="bg-tesla-lightBg text-zinc-900 dark:bg-tesla-darkBg dark:text-zinc-100 flex flex-col transition-colors duration-300">
 
-  <!-- Overlay de Brilho da Tela (usado no navegador; no APK controla o hardware real) -->
+  <!-- Overlay de Brilho da Tela (usado quando não está no APK nativo) -->
   <div id="brightness-overlay" class="pointer-events-none fixed inset-0 bg-black opacity-0 z-[9999] transition-opacity duration-200"></div>
 
-  <!-- Overlay Modo Sentinela (quando ativado no painel) -->
+  <!-- Overlay Modo Sentinela -->
   <div id="sentry-screen-overlay" class="hidden fixed inset-0 z-[8500] bg-black/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
     <div class="w-40 h-40 rounded-full border-4 border-red-600/40 flex items-center justify-center sentry-pulse relative shadow-[0_0_80px_rgba(239,68,68,0.45)]">
       <div class="w-28 h-28 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center shadow-inner">
@@ -179,52 +177,48 @@
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[9000] pointer-events-none flex flex-col items-center gap-2"></div>
 
   <!-- ===================================================================== -->
-  <!-- ÁREA PRINCIPAL: TELA DIVIDIDA V12 (EXPANDIDA EM P | 36%/64% EM D)     -->
+  <!-- ÁREA PRINCIPAL: TELA DIVIDIDA V12                                     -->
   <!-- ===================================================================== -->
   <main class="flex-1 flex flex-col md:flex-row overflow-hidden relative min-h-0">
 
     <!-- =================================================================== -->
-    <!-- PAINEL ESQUERDO: CENA 3D INTERATIVA EM THREE.JS (V12 CLEAN HUD)     -->
+    <!-- PAINEL ESQUERDO: CENA 3D INTERATIVA EM THREE.JS                     -->
     <!-- =================================================================== -->
     <section id="left-panel" class="w-full md:w-[62%] h-[48%] md:h-full bg-[#e2e6ee] dark:bg-[#0d0f14] border-b md:border-b-0 md:border-r border-zinc-300/70 dark:border-zinc-900 flex flex-col justify-between relative overflow-hidden z-10">
 
-      <!-- Canvas Three.js Ocupando Todo o Fundo do Painel Esquerdo -->
+      <!-- Canvas Three.js -->
       <div id="three-container" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
 
       <!-- Overlay de Arrastar e Soltar arquivo tesla.glb -->
       <div id="glb-drop-overlay" class="hidden pointer-events-none absolute inset-3 z-50 rounded-3xl border-2 border-dashed border-blue-500 bg-blue-500/15 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4">
         <span class="text-3xl mb-2">🚗</span>
         <p class="text-sm font-semibold text-blue-600 dark:text-blue-300">Solte o arquivo tesla.glb aqui</p>
-        <p class="text-xs text-zinc-600 dark:text-zinc-300 mt-1">Ele ficará salvo automaticamente neste navegador</p>
+        <p class="text-xs text-zinc-600 dark:text-zinc-300 mt-1">O modelo 3D será salvo automaticamente no navegador</p>
       </div>
 
-      <!-- Alça Divisória V12 (Expandir / Recolher Visualização 3D) -->
-      <button id="btn-panel-expand" onclick="togglePanelExpand()" title="Expandir / Recolher Visualização 3D" class="hidden md:flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 z-40 w-4 h-16 rounded-full bg-zinc-900/15 dark:bg-white/15 hover:bg-zinc-900/30 dark:hover:bg-white/30 backdrop-blur-md transition-all group">
+      <!-- Alça Divisória V12 -->
+      <button id="btn-panel-expand" onclick="togglePanelExpand()" title="Expandir / Recolher Visualização 3D" class="hidden md:flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 z-40 w-3.5 h-16 rounded-full bg-zinc-900/15 dark:bg-white/15 hover:bg-zinc-900/30 dark:hover:bg-white/30 backdrop-blur-md transition-all group">
         <span class="w-1 h-8 rounded-full bg-zinc-600/70 dark:bg-white/60 group-hover:bg-blue-500 transition-colors"></span>
       </button>
 
       <!-- Botões Flutuantes Projetados em 3D sobre o Veículo (Visíveis no Modo P) -->
       <div id="car-3d-pills-layer" class="absolute inset-0 pointer-events-none z-20 transition-opacity duration-300 overflow-hidden">
-        <!-- Frunk -->
         <button id="pill-frunk" onclick="toggleFrunk()" class="car-3d-pill pointer-events-auto glass-panel bg-white/80 dark:bg-zinc-900/75 border border-zinc-300/60 dark:border-zinc-700/60 px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 text-[11px] font-medium hover:scale-105 active:scale-95 whitespace-nowrap">
           <span id="dot-frunk" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
           <span id="label-frunk">Frunk</span>
         </button>
 
-        <!-- Porta-malas -->
         <button id="pill-trunk" onclick="toggleTrunk()" class="car-3d-pill pointer-events-auto glass-panel bg-white/80 dark:bg-zinc-900/75 border border-zinc-300/60 dark:border-zinc-700/60 px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 text-[11px] font-medium hover:scale-105 active:scale-95 whitespace-nowrap">
           <span id="dot-trunk" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
           <span id="label-trunk">Porta-malas</span>
         </button>
 
-        <!-- Porta de Carregamento -->
         <button id="pill-charge" onclick="toggleChargePort()" class="car-3d-pill pointer-events-auto glass-panel bg-white/80 dark:bg-zinc-900/75 border border-zinc-300/60 dark:border-zinc-700/60 p-2 rounded-full shadow-lg hover:scale-105 active:scale-95" title="Porta de Carregamento">
           <svg id="icon-charge-pill" class="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-200 transition-colors" viewBox="0 0 24 24" fill="currentColor">
             <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
           </svg>
         </button>
 
-        <!-- Travar / Destravar -->
         <button id="pill-lock" onclick="toggleLock()" class="car-3d-pill pointer-events-auto glass-panel bg-white/80 dark:bg-zinc-900/75 border border-zinc-300/60 dark:border-zinc-700/60 p-2 rounded-full shadow-lg hover:scale-105 active:scale-95" title="Travar / Destravar">
           <svg id="icon-car-lock" class="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -233,25 +227,25 @@
         </button>
       </div>
 
-      <!-- ================================================================= -->
-      <!-- HUD SUPERIOR LIMPO TESLA V12 (Sem caixas + Barra Power/Regen)     -->
-      <!-- ================================================================= -->
+      <!-- HUD SUPERIOR LIMPO TESLA V12 -->
       <div class="px-4 pt-3 pb-2 sm:px-5 sm:pt-4 flex flex-col gap-1.5 z-30 pointer-events-none">
-        <!-- Linha 1: Marchas P R N D soltas + Indicador GPS Real + Bateria limpa -->
+        <!-- Linha 1: Marchas P R N D + SIM/GPS/IA + Bateria -->
         <div class="flex items-center justify-between pointer-events-auto">
-          <div class="flex items-center gap-3.5">
+          <div class="flex items-center gap-2.5 sm:gap-3.5">
             <button onclick="setGear('P')" id="gear-P" class="gear-btn text-sm sm:text-base font-bold transition-all">P</button>
             <button onclick="setGear('R')" id="gear-R" class="gear-btn text-sm sm:text-base font-medium transition-all">R</button>
             <button onclick="setGear('N')" id="gear-N" class="gear-btn text-sm sm:text-base font-medium transition-all">N</button>
             <button onclick="setGear('D')" id="gear-D" class="gear-btn text-sm sm:text-base font-medium transition-all">D</button>
+
             <button id="btn-hud-gps-mode" onclick="toggleRealGpsMode()" title="Alternar entre Velocímetro GPS Real e Simulador" class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-zinc-900/10 dark:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:bg-blue-500/20 hover:text-blue-500 transition-all">
               SIM
             </button>
+            <button id="btn-hud-ai-cam" onclick="toggleAICamera()" title="Ativar/Desativar Câmera IA (Beta)" class="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-zinc-900/10 dark:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:bg-purple-500/20 hover:text-purple-500 transition-all">
+              IA
+            </button>
           </div>
 
-          <!-- Bateria Clicável (% <-> km, sincronizável com bateria do Tablet Android) -->
-          <button onclick="toggleBatteryUnit()" title="Clique para alternar entre % e autonomia" class="flex items-center gap-1.5 py-0.5 hover:opacity-80 transition-opacity">
-            <span id="battery-charging-bolt" class="hidden text-emerald-500 text-xs leading-none" title="Carregando via USB">⚡</span>
+          <button onclick="toggleBatteryUnit()" title="Clique para alternar entre % e autonomia" class="flex items-center gap-2 py-0.5 hover:opacity-80 transition-opacity">
             <span id="battery-text" class="text-xs sm:text-sm font-semibold tracking-tight tabular-nums">84%</span>
             <div class="relative w-7 h-3.5 border border-zinc-600 dark:border-zinc-400 rounded-[3px] p-[1.5px] flex items-center">
               <div id="battery-fill" class="h-full bg-emerald-500 rounded-[1.5px] transition-all duration-500" style="width: 84%;"></div>
@@ -260,7 +254,7 @@
           </button>
         </div>
 
-        <!-- Barra de Potência e Regeneração (Power/Regen Bar estilo Tesla) -->
+        <!-- Barra de Potência e Regeneração -->
         <div class="w-full h-[3px] bg-zinc-400/25 dark:bg-zinc-700/40 rounded-full relative overflow-hidden my-0.5">
           <div class="absolute left-1/2 top-0 bottom-0 w-px bg-zinc-500/40 z-10"></div>
           <div id="power-bar-neg" class="absolute right-1/2 top-0 bottom-0 bg-emerald-500 rounded-l-full transition-[width] duration-75" style="width: 0%;"></div>
@@ -269,16 +263,12 @@
 
         <!-- Linha 2: Velocímetro Grande + Autopilot + Farol + Placa de Limite -->
         <div class="flex items-center justify-between pt-0.5 pointer-events-auto">
-          <div class="flex flex-col">
-            <div class="flex items-baseline gap-1.5">
-              <span id="speed-value" class="text-5xl sm:text-6xl font-light tracking-tighter tabular-nums leading-none">0</span>
-              <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">km/h</span>
-            </div>
-            <span id="gps-live-sub" class="hidden text-[10px] font-medium text-emerald-500 mt-0.5 tracking-tight">GPS Real • Aguardando sinal</span>
+          <div class="flex items-baseline gap-1.5">
+            <span id="speed-value" class="text-5xl sm:text-6xl font-light tracking-tighter tabular-nums leading-none">0</span>
+            <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">km/h</span>
           </div>
 
           <div class="flex items-center gap-2.5">
-            <!-- Indicador de Faróis Ativos -->
             <div id="headlight-badge" title="Faróis acesos" class="hidden w-7 h-7 rounded-full text-emerald-500 items-center justify-center">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M14 6a6 6 0 0 1 0 12h-2a6 6 0 0 1 0-12h2z"></path>
@@ -286,7 +276,6 @@
               </svg>
             </div>
 
-            <!-- Botão Autopilot / Autosteer -->
             <button id="btn-autopilot" onclick="toggleAutopilot()" title="Piloto Automático (Autosteer)" class="w-8 h-8 rounded-full bg-zinc-900/5 dark:bg-white/10 flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:scale-105 transition-all">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="9"></circle>
@@ -295,7 +284,6 @@
               </svg>
             </button>
 
-            <!-- Placa de Limite de Velocidade -->
             <div class="w-8 h-8 rounded-full bg-white text-zinc-900 border-[3px] border-red-600 flex items-center justify-center text-[11px] font-bold shadow-sm">
               60
             </div>
@@ -303,12 +291,21 @@
         </div>
       </div>
 
-      <!-- ================================================================= -->
-      <!-- BASE DO PAINEL ESQUERDO: DIREÇÃO + CARTÕES ALTERNÁVEIS (3 ABAS)   -->
-      <!-- ================================================================= -->
+      <!-- BASE DO PAINEL ESQUERDO -->
       <div class="p-3 sm:p-4 flex flex-col gap-2 z-30 pointer-events-none max-w-sm">
 
-        <!-- Controles de Condução (Visíveis apenas em D ou R no Modo Simulador) -->
+        <!-- Preview Flutuante da Câmera IA (Beta) -->
+        <div id="ai-cam-preview" class="hidden pointer-events-auto relative w-44 h-28 rounded-2xl overflow-hidden border border-purple-500/60 bg-black shadow-2xl">
+          <video id="ai-video" class="w-full h-full object-cover" autoplay playsinline muted></video>
+          <canvas id="ai-canvas" class="absolute inset-0 w-full h-full"></canvas>
+          <div class="absolute top-1.5 left-2 flex items-center gap-1 bg-black/60 px-1.5 py-0.5 rounded-md">
+            <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
+            <span id="ai-cam-count" class="text-[9px] font-semibold text-white">IA • 0</span>
+          </div>
+          <button onclick="toggleAICamera()" class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/60 text-white text-[10px] flex items-center justify-center hover:bg-red-500 transition-colors" title="Fechar Câmera IA">✕</button>
+        </div>
+
+        <!-- Controles de Condução (Simulador) -->
         <div id="drive-controls" class="hidden pointer-events-auto glass-panel bg-white/85 dark:bg-zinc-900/80 border border-zinc-200/70 dark:border-zinc-800 rounded-2xl px-3 py-2 shadow-lg flex items-center justify-between gap-2">
           <button onmousedown="startBraking()" onmouseup="stopBraking()" onmouseleave="stopBraking()" ontouchstart="startBraking()" ontouchend="stopBraking()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:bg-emerald-500 active:text-white text-emerald-500 text-xs font-semibold transition-all">
             Frear
@@ -328,8 +325,8 @@
 
           <!-- SLIDE 0: MÍDIA / SPOTIFY EMBED -->
           <div id="card-slide-0">
-            <!-- Player Simples (Padrão / Controle nativo APK) -->
-            <div id="media-simple-view">
+            <!-- Player Rápido Nativo / Local -->
+            <div id="media-local-player">
               <div class="flex items-center gap-3">
                 <div id="media-cover" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-inner shrink-0">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -365,33 +362,30 @@
               </div>
             </div>
 
-            <!-- Player Real do Spotify (Embed oficial) -->
-            <div id="media-spotify-view" class="hidden space-y-2">
+            <!-- Player Oficial Spotify (Embed) -->
+            <div id="media-spotify-player" class="hidden space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-semibold text-emerald-500 flex items-center gap-1.5">
                   <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  Spotify Player
+                  Spotify Embed
                 </span>
-                <button onclick="toggleSpotifyUrlForm()" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-emerald-500/20 hover:text-emerald-500 transition-colors">
+                <button onclick="changeSpotifyLink()" class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 hover:bg-emerald-500/20 hover:text-emerald-500 transition-colors">
                   Trocar Playlist
                 </button>
               </div>
-              <form id="spotify-url-form" onsubmit="applySpotifyLink(event)" class="hidden flex items-center gap-1.5">
-                <input id="spotify-url-input" type="url" placeholder="Cole o link da playlist, álbum ou música do Spotify..." class="flex-1 min-w-0 bg-zinc-100 dark:bg-zinc-800 text-[11px] px-2.5 py-1.5 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 text-zinc-900 dark:text-zinc-100" />
-                <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-semibold shrink-0">OK</button>
-              </form>
-              <iframe
-                id="spotify-embed-iframe"
-                class="w-full rounded-xl border-0 bg-zinc-900"
-                style="height: 80px;"
-                src="https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M?utm_source=generator&theme=0"
-                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                loading="lazy">
-              </iframe>
+              <iframe id="spotify-iframe" style="border-radius:12px" src="https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M?utm_source=generator&theme=0" width="100%" height="80" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            </div>
+
+            <!-- Barra de alternância Local <-> Spotify Embed -->
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <button onclick="toggleSpotifyMode()" id="btn-spotify-toggle" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25 transition-colors">
+                Spotify
+              </button>
+              <span class="text-[10px] text-zinc-400">Alternar player oficial</span>
             </div>
           </div>
 
-          <!-- SLIDE 1: CONSUMO / VIAGEM (ODÔMETRO) -->
+          <!-- SLIDE 1: CONSUMO / VIAGEM -->
           <div id="card-slide-1" class="hidden">
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Viagem Atual</span>
@@ -413,7 +407,7 @@
             </div>
           </div>
 
-          <!-- SLIDE 2: PRESSÃO DOS PNEUS (PSI) -->
+          <!-- SLIDE 2: PRESSÃO DOS PNEUS -->
           <div id="card-slide-2" class="hidden">
             <div class="flex items-center justify-between mb-1">
               <span class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Pressão dos Pneus</span>
@@ -440,18 +434,13 @@
             </div>
           </div>
 
-          <!-- Navegação dos 3 Pontinhos Estilo Tesla + Alternador Spotify -->
+          <!-- Navegação dos 3 Pontinhos -->
           <div class="mt-2 pt-1.5 border-t border-zinc-200/50 dark:border-zinc-800/80 flex items-center justify-between">
             <button onclick="cycleBottomCard(-1)" class="text-[11px] px-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors" title="Cartão anterior">‹</button>
-            <div class="flex items-center gap-2">
-              <div class="flex items-center gap-1.5">
-                <button onclick="setBottomCard(0)" id="card-dot-0" class="w-4 h-1.5 rounded-full bg-zinc-800 dark:bg-white transition-all" title="Mídia"></button>
-                <button onclick="setBottomCard(1)" id="card-dot-1" class="w-1.5 h-1.5 rounded-full bg-zinc-400/50 transition-all" title="Viagem"></button>
-                <button onclick="setBottomCard(2)" id="card-dot-2" class="w-1.5 h-1.5 rounded-full bg-zinc-400/50 transition-all" title="Pneus PSI"></button>
-              </div>
-              <button id="btn-toggle-spotify-embed" onclick="toggleSpotifyEmbed()" title="Alternar Player Oficial do Spotify" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-semibold hover:bg-emerald-500/25 transition-colors">
-                Spotify
-              </button>
+            <div class="flex items-center gap-1.5">
+              <button onclick="setBottomCard(0)" id="card-dot-0" class="w-4 h-1.5 rounded-full bg-zinc-800 dark:bg-white transition-all" title="Mídia"></button>
+              <button onclick="setBottomCard(1)" id="card-dot-1" class="w-1.5 h-1.5 rounded-full bg-zinc-400/50 transition-all" title="Viagem"></button>
+              <button onclick="setBottomCard(2)" id="card-dot-2" class="w-1.5 h-1.5 rounded-full bg-zinc-400/50 transition-all" title="Pneus PSI"></button>
             </div>
             <button onclick="cycleBottomCard(1)" class="text-[11px] px-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors" title="Próximo cartão">›</button>
           </div>
@@ -464,15 +453,11 @@
     <!-- =================================================================== -->
     <section id="right-panel" class="w-full md:w-[38%] h-[52%] md:h-full relative overflow-hidden">
 
-      <!-- Container do Mapa MapLibre GL -->
       <div id="maplibre-map" class="w-full h-full z-0"></div>
 
-      <!-- ================================================================= -->
-      <!-- HUD FLUTUANTE NO TOPO DO MAPA (LIMPO ESTILO V12)                  -->
-      <!-- ================================================================= -->
+      <!-- HUD FLUTUANTE NO TOPO DO MAPA -->
       <div class="absolute top-3 left-3 right-3 z-[400] flex flex-wrap items-start justify-between gap-2 pointer-events-none">
 
-        <!-- Busca "Navegar" em cinza fosco minimalista -->
         <div class="relative pointer-events-auto w-56 sm:w-64">
           <div onclick="toggleNavDropdown()" class="glass-panel bg-white/90 dark:bg-[#1a1c22]/88 border border-zinc-200/70 dark:border-zinc-700/60 rounded-xl px-3.5 py-2.5 shadow-xl flex items-center gap-2.5 cursor-pointer hover:bg-white dark:hover:bg-[#22252d] transition-all">
             <svg class="w-4 h-4 text-zinc-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -482,9 +467,7 @@
             <span id="nav-search-label" class="text-sm font-normal text-zinc-600 dark:text-zinc-300 truncate">Navegar</span>
           </div>
 
-          <!-- Dropdown de Destinos -->
           <div id="nav-dropdown" class="hidden mt-2 glass-panel bg-white/95 dark:bg-[#16181d]/95 border border-zinc-200 dark:border-zinc-700/80 rounded-2xl p-2 shadow-2xl space-y-1">
-            <!-- Busca real de endereços via OpenStreetMap Nominatim -->
             <form onsubmit="searchAndNavigate(event)" class="flex items-center gap-1.5 px-1 pb-1.5 border-b border-zinc-200/70 dark:border-zinc-800">
               <input id="nav-search-input" type="text" placeholder="Digite um endereço ou local..." class="flex-1 min-w-0 bg-zinc-100 dark:bg-zinc-800/90 text-xs px-2.5 py-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400" />
               <button type="submit" class="px-2.5 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors shrink-0">Ir</button>
@@ -523,7 +506,6 @@
             </button>
           </div>
 
-          <!-- Card Turn-by-Turn de Rota Ativa -->
           <div id="active-route-card" class="hidden mt-2 glass-panel bg-white/95 dark:bg-[#16181d]/95 border border-zinc-200 dark:border-zinc-700/80 rounded-2xl p-3 shadow-2xl">
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -541,9 +523,8 @@
           </div>
         </div>
 
-        <!-- Barra de Status Superior Direita SOLTA sobre o Mapa (sem caixa de vidro) -->
+        <!-- Barra de Status Superior Direita -->
         <div class="pointer-events-auto px-2 py-1.5 flex items-center gap-3 text-xs font-medium text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
-          <!-- Cadeado -->
           <button onclick="toggleLock()" title="Trancar / Destrancar" class="hover:text-blue-400 transition-colors">
             <svg id="icon-top-lock" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -551,42 +532,21 @@
             </svg>
           </button>
 
-          <!-- Indicador Sentinela no Topo -->
           <button onclick="toggleSentry()" title="Modo Sentinela" class="flex items-center justify-center hover:scale-110 transition-transform">
             <span id="sentry-top-dot" class="w-3.5 h-3.5 rounded-full border-2 border-zinc-400 dark:border-zinc-500 flex items-center justify-center">
               <span class="w-1.5 h-1.5 rounded-full bg-zinc-400 dark:bg-zinc-500"></span>
             </span>
           </button>
 
-          <!-- Relógio -->
           <span id="digital-clock" class="tabular-nums font-semibold tracking-tight">--:--</span>
-
-          <!-- Temp -->
           <span class="opacity-85">24°C</span>
 
-          <!-- Perfil do Motorista -->
-          <button onclick="showToast('Perfil ativo: Tablet Android')" class="hidden lg:flex items-center gap-1 opacity-90 hover:opacity-100 transition-opacity">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
-            <span>Perfil 1</span>
-          </button>
-
-          <!-- Alternar Tela Cheia (Android Fullscreen + Trava Paisagem) -->
-          <button onclick="toggleFullscreen()" id="btn-top-fullscreen" title="Modo Tela Cheia (Tablet Android)" class="hover:text-blue-400 hover:scale-110 transition-all">
-            <svg id="icon-fs-enter" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <polyline points="9 21 3 21 3 15"></polyline>
-              <line x1="21" y1="3" x2="14" y2="10"></line>
-              <line x1="3" y1="21" x2="10" y2="14"></line>
-            </svg>
-            <svg id="icon-fs-exit" class="w-4 h-4 hidden text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="4 14 10 14 10 20"></polyline>
-              <polyline points="20 10 14 10 14 4"></polyline>
-              <line x1="14" y1="10" x2="21" y2="3"></line>
-              <line x1="3" y1="21" x2="10" y2="14"></line>
+          <button onclick="toggleFullscreenMode()" title="Tela Cheia (Tablet Android)" class="hover:text-blue-400 transition-colors">
+            <svg id="icon-fullscreen" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
             </svg>
           </button>
 
-          <!-- Alternar Tema Escuro / Claro -->
           <button onclick="toggleTheme()" title="Alternar Modo Escuro / Claro" class="hover:scale-110 transition-transform">
             <svg id="icon-sun" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="5"></circle>
@@ -600,7 +560,6 @@
             </svg>
           </button>
 
-          <!-- 5G / Wi-Fi -->
           <div class="hidden sm:flex items-center gap-1 opacity-75">
             <span class="text-[10px] font-bold">5G</span>
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -613,7 +572,7 @@
         </div>
       </div>
 
-      <!-- Atalhos Verticais Discretos na Borda Direita do Mapa (Estilo Tesla V12) -->
+      <!-- Atalhos Verticais Discretos na Borda Direita do Mapa -->
       <div class="absolute right-3 top-1/2 -translate-y-1/2 z-[400] flex flex-col gap-2">
         <button onclick="toggleMapPitch()" id="btn-map-3d" title="Alternar Perspectiva 3D / Norte" class="w-10 h-10 rounded-xl glass-panel bg-white/85 dark:bg-[#1a1c22]/85 border border-zinc-200/70 dark:border-zinc-700/60 shadow-lg flex items-center justify-center text-[11px] font-bold text-blue-500 hover:scale-105 active:scale-95 transition-all">
           3D
@@ -647,14 +606,13 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- MODAIS FLUTUANTES (Menu 2 Colunas V12, Apps, Câmeras, Energia)      -->
+    <!-- MODAIS FLUTUANTES                                                   -->
     <!-- =================================================================== -->
     <div id="modal-backdrop" onclick="closeAllModals()" class="hidden fixed inset-0 bg-black/55 backdrop-blur-[3px] z-[500] transition-opacity"></div>
 
-    <!-- MODAL 1: MENU DO VEÍCULO EM 2 COLUNAS (ESTILO TESLA V12) -->
+    <!-- MODAL 1: MENU DO VEÍCULO EM 2 COLUNAS -->
     <div id="modal-car" class="hidden fixed inset-x-3 bottom-20 top-6 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[92%] sm:max-w-[780px] sm:top-10 sm:bottom-20 z-[600] glass-panel bg-white/96 dark:bg-[#14161b]/96 border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-2xl flex overflow-hidden">
 
-      <!-- Coluna Esquerda: Navegação Lateral -->
       <aside class="w-36 sm:w-52 bg-zinc-100/90 dark:bg-[#0e1014]/90 border-r border-zinc-200 dark:border-zinc-800/90 p-3 sm:p-4 flex flex-col gap-1 shrink-0 overflow-y-auto">
         <p class="text-[10px] font-semibold uppercase tracking-widest text-zinc-400 px-3 pt-1 pb-2">Configurações</p>
         <button onclick="setCarModalTab('controls')" id="tab-btn-controls" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
@@ -670,19 +628,18 @@
           <span>💡</span><span>Luzes</span>
         </button>
         <button onclick="setCarModalTab('display')" id="tab-btn-display" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
-          <span>📱</span><span>Ecrã & Android</span>
+          <span>🖥️</span><span>Ecrã & Android</span>
         </button>
         <button onclick="setCarModalTab('software')" id="tab-btn-software" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
           <span>📦</span><span>Software & 3D</span>
         </button>
       </aside>
 
-      <!-- Coluna Direita: Conteúdo da Aba Selecionada -->
       <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
         <div class="px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800/80 flex items-center justify-between shrink-0">
           <div>
             <h2 id="car-modal-title" class="text-base font-semibold">Controles</h2>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400">Tesla Model 3 • Android Tablet V12.6</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Tesla Model 3 • Tesla UI V12.5</p>
           </div>
           <button onclick="closeAllModals()" class="p-2 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -690,7 +647,6 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-5 space-y-5">
-          <!-- Input oculto único para carregar tesla.glb -->
           <input type="file" id="glb-file-input" accept=".glb,.gltf" class="hidden" onchange="handleGLBFile(event)" />
 
           <!-- ABA 1: CONTROLES -->
@@ -719,26 +675,26 @@
 
             <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
               <div class="flex items-center justify-between text-xs font-medium mb-2">
-                <span id="brightness-label">Brilho do Ecrã</span>
+                <span>Brilho do Ecrã</span>
                 <span id="brightness-val" class="tabular-nums text-zinc-500 dark:text-zinc-400">100%</span>
               </div>
-              <input type="range" min="15" max="100" value="100" class="tesla-slider w-full" oninput="setBrightness(this.value)" />
+              <input type="range" min="20" max="100" value="100" class="tesla-slider w-full" oninput="setBrightness(this.value)" />
             </div>
 
             <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p class="text-xs font-semibold">Modelo 3D Tesla Model 3 (.glb)</p>
-                <p id="glb-status-label" class="text-[11px] text-zinc-500 dark:text-zinc-400">Verificando modelo salvo...</p>
+                <p id="glb-status-label" class="text-[11px] text-zinc-500 dark:text-zinc-400">Buscando tesla.glb salvo...</p>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-2">
                 <button onclick="document.getElementById('glb-file-input').click()" class="px-3 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors">
                   Carregar tesla.glb
                 </button>
+                <button id="btn-clear-glb" onclick="clearSavedGLB()" class="hidden px-3 py-1.5 rounded-xl bg-red-500/15 text-red-500 hover:bg-red-500/25 text-xs font-semibold transition-colors">
+                  Remover salvo
+                </button>
                 <button id="btn-rotate-glb" onclick="rotateCustomCar()" class="hidden px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold hover:opacity-90 transition-opacity">
                   ↻ Girar 90°
-                </button>
-                <button id="btn-clear-glb" onclick="clearSavedGLB()" class="hidden px-3 py-1.5 rounded-xl bg-red-500/15 text-red-500 text-xs font-semibold hover:bg-red-500/25 transition-colors">
-                  Remover salvo
                 </button>
               </div>
             </div>
@@ -746,16 +702,6 @@
 
           <!-- ABA 2: CONDUÇÃO -->
           <div id="tab-panel-driving" class="car-tab-panel hidden space-y-5">
-            <div class="flex items-center justify-between bg-blue-500/10 border border-blue-500/25 rounded-2xl p-3.5">
-              <div class="pr-3">
-                <p class="text-xs font-semibold text-blue-500">Velocímetro & Mapa por GPS Real</p>
-                <p id="driving-gps-desc" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Lê a velocidade (km/h) e direção reais do Tablet Android ao dirigir</p>
-              </div>
-              <button id="btn-toggle-real-gps" onclick="toggleRealGpsMode()" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors shrink-0">
-                Ativar
-              </button>
-            </div>
-
             <div>
               <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Aceleração</p>
               <div class="grid grid-cols-2 gap-1.5 bg-zinc-200/70 dark:bg-zinc-800/80 p-1 rounded-xl">
@@ -773,6 +719,16 @@
               </div>
             </div>
 
+            <div class="flex items-center justify-between bg-blue-500/10 border border-blue-500/25 rounded-2xl p-3.5">
+              <div class="pr-3">
+                <p class="text-xs font-semibold text-blue-500">Velocímetro por GPS Real</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Lê a velocidade e rumo reais do Tablet Android e gira as rodas 3D conforme o carro anda</p>
+              </div>
+              <button id="btn-toggle-real-gps" onclick="toggleRealGpsMode()" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors shrink-0">
+                Ativar
+              </button>
+            </div>
+
             <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
               <div>
                 <p class="text-xs font-semibold">Autosteer (Piloto Automático)</p>
@@ -782,6 +738,16 @@
                 Alternar
               </button>
             </div>
+
+            <div class="flex items-center justify-between bg-purple-500/10 border border-purple-500/25 rounded-2xl p-3.5">
+              <div class="pr-3">
+                <p class="text-xs font-semibold text-purple-500">Câmera IA — Detecção 3D (Beta)</p>
+                <p id="ai-status-desc" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Usa a câmera traseira + TensorFlow.js para detectar carros e pessoas na pista 3D</p>
+              </div>
+              <button id="btn-toggle-ai-cam" onclick="toggleAICamera()" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors shrink-0">
+                Ativar
+              </button>
+            </div>
           </div>
 
           <!-- ABA 3: CARREGAMENTO -->
@@ -789,27 +755,27 @@
             <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-4">
               <div class="flex items-end justify-between mb-3">
                 <div>
-                  <p class="text-2xl font-light tabular-nums"><span id="charging-modal-pct">84%</span> <span id="charging-modal-km" class="text-sm text-zinc-400">• 462 km</span></p>
-                  <p class="text-xs text-emerald-500 mt-0.5"><span id="charging-modal-status">Pronto para condução</span> • Limite <span id="charge-limit-val">80%</span></p>
+                  <p id="charging-modal-bat" class="text-2xl font-light tabular-nums">84% <span class="text-sm text-zinc-400">• 462 km</span></p>
+                  <p class="text-xs text-emerald-500 mt-0.5">Pronto para condução • Limite <span id="charge-limit-val">80%</span></p>
                 </div>
                 <button onclick="toggleChargePort()" class="px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold hover:opacity-90">
                   Abrir Porta
                 </button>
               </div>
               <div class="w-full h-4 bg-zinc-300 dark:bg-zinc-700 rounded-lg overflow-hidden mb-3">
-                <div id="charging-modal-bar" class="h-full bg-emerald-500 rounded-lg transition-all duration-500" style="width: 84%;"></div>
+                <div id="charging-modal-bar" class="h-full bg-emerald-500 rounded-lg transition-all" style="width: 84%;"></div>
               </div>
               <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-1.5">Definir limite diário de carga</p>
               <input type="range" min="50" max="100" value="80" class="tesla-slider w-full" oninput="updateChargeLimit(this.value)" />
             </div>
 
             <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
-              <div class="pr-3">
-                <p class="text-xs font-semibold">Usar Bateria Real do Tablet Android</p>
-                <p id="tablet-battery-info" class="text-[11px] text-zinc-500 dark:text-zinc-400">Exibe a carga real e status do carregador USB do tablet</p>
+              <div>
+                <p class="text-xs font-semibold">Usar Bateria Real do Tablet</p>
+                <p id="tablet-bat-status" class="text-[11px] text-zinc-500 dark:text-zinc-400">Mostra a carga real e o carregador USB do Android</p>
               </div>
-              <button id="btn-sync-tablet-bat" onclick="toggleTabletBatterySync()" class="px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold shrink-0">
-                Desativado
+              <button id="btn-tablet-bat" onclick="toggleTabletBatterySync()" class="px-3.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors">
+                Ativar
               </button>
             </div>
           </div>
@@ -844,32 +810,32 @@
             </div>
 
             <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
-              <div class="pr-3">
-                <p class="text-xs font-semibold">Tela Cheia & Trava Paisagem</p>
-                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Oculta barras do sistema e trava o tablet na horizontal</p>
+              <div>
+                <p class="text-xs font-semibold">Tela Sempre Acesa (Wake Lock)</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Impede o Tablet de apagar enquanto você dirige</p>
               </div>
-              <button id="btn-modal-fullscreen" onclick="toggleFullscreen()" class="px-3 py-1.5 rounded-xl bg-blue-500 text-white text-xs font-semibold shrink-0">
+              <button id="btn-wakelock" onclick="toggleWakeLock()" class="px-3.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors">
                 Ativar
               </button>
             </div>
 
             <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
-              <div class="pr-3">
-                <p class="text-xs font-semibold">Manter Tela Sempre Acesa (Wake Lock)</p>
-                <p id="wakelock-status-desc" class="text-[11px] text-zinc-500 dark:text-zinc-400">Evita que o Tablet Android bloqueie enquanto dirige</p>
-              </div>
-              <button id="btn-toggle-wakelock" onclick="toggleWakeLock()" class="px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold shrink-0">
-                Ativar
-              </button>
-            </div>
-
-            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
-              <div class="pr-3">
+              <div>
                 <p class="text-xs font-semibold">Modo Térmico Android (30 FPS)</p>
-                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Reduz aquecimento no sol e economiza bateria da GPU</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Reduz aquecimento da GPU no painel sob o sol</p>
               </div>
-              <button id="btn-toggle-thermal" onclick="toggleThermalMode()" class="px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold shrink-0">
-                Desativado
+              <button id="btn-eco-fps" onclick="toggleEcoMode()" class="px-3.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors">
+                Off (60 FPS)
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Tela Cheia + Paisagem</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Esconde barras do Chrome e trava na horizontal</p>
+              </div>
+              <button onclick="toggleFullscreenMode()" class="px-3.5 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors">
+                Alternar
               </button>
             </div>
 
@@ -885,25 +851,25 @@
           <!-- ABA 6: SOFTWARE & MODELO 3D -->
           <div id="tab-panel-software" class="car-tab-panel hidden space-y-5">
             <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center justify-between">
                 <div>
-                  <p class="text-sm font-semibold">Tesla Model 3 • Android Cockpit V12.6</p>
-                  <p id="runtime-mode-desc" class="text-xs text-zinc-500 dark:text-zinc-400">Modo Navegador • Cache 3D IndexedDB ativo</p>
+                  <p class="text-sm font-semibold">Tesla Model 3 • UI V12.5</p>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400">Software atualizado • v2026.12.4</p>
                 </div>
-                <span id="runtime-mode-badge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[11px] font-semibold shrink-0">Web</span>
+                <span id="runtime-badge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[11px] font-semibold">Web / PWA</span>
               </div>
               <div class="flex flex-wrap gap-2 pt-1">
                 <button onclick="document.getElementById('glb-file-input').click()" class="px-3.5 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors">
                   Selecionar tesla.glb
                 </button>
+                <button onclick="clearSavedGLB()" class="px-3.5 py-2 rounded-xl bg-red-500/15 text-red-500 hover:bg-red-500/25 text-xs font-semibold transition-colors">
+                  Limpar cache 3D
+                </button>
                 <button onclick="rotateCustomCar()" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold hover:opacity-90">
                   ↻ Girar Modelo 90°
                 </button>
-                <button onclick="clearSavedGLB()" class="px-3.5 py-2 rounded-xl bg-red-500/15 text-red-500 text-xs font-semibold hover:bg-red-500/25">
-                  Limpar cache 3D
-                </button>
               </div>
-              <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Qualquer arquivo <strong>.glb</strong> enviado ou arrastado fica salvo automaticamente no navegador (<code>IndexedDB</code>), mesmo depois de fechar a aba.</p>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Dica: o modelo que você subir fica salvo automaticamente no navegador (`IndexedDB`). Você também pode salvar como <strong>tesla.glb</strong> na mesma pasta do HTML.</p>
             </div>
 
             <div>
@@ -924,7 +890,7 @@
       </div>
     </div>
 
-    <!-- MODAL 5: GAVETA DE APPS (•••) -->
+    <!-- MODAL 5: GAVETA DE APPS -->
     <div id="modal-apps" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 w-[92%] max-w-md z-[600] glass-panel bg-white/95 dark:bg-[#15171c]/95 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-4 shadow-2xl">
       <div class="flex items-center justify-between mb-3 px-1">
         <h2 class="text-sm font-semibold">Todos os Aplicativos</h2>
@@ -942,17 +908,17 @@
         <button onclick="openModal('modal-browser')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
           <div class="text-xl">🌐</div><p class="text-[11px] font-medium mt-1">Web</p>
         </button>
-        <button onclick="closeAllModals(); toggleFullscreen()" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
-          <div class="text-xl">🖥️</div><p class="text-[11px] font-medium mt-1">Tela Cheia</p>
-        </button>
-        <button onclick="closeAllModals(); toggleRealGpsMode()" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
-          <div class="text-xl">🛰️</div><p class="text-[11px] font-medium mt-1">GPS Real</p>
-        </button>
-        <button onclick="openModal('modal-car'); setCarModalTab('display')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
-          <div class="text-xl">📱</div><p class="text-[11px] font-medium mt-1">Android</p>
-        </button>
-        <button onclick="closeAllModals(); setBottomCard(0); if(!state.spotifyEmbed) toggleSpotifyEmbed();" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+        <button onclick="launchAndroidApp('com.spotify.music', 'Spotify')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
           <div class="text-xl">🎵</div><p class="text-[11px] font-medium mt-1">Spotify</p>
+        </button>
+        <button onclick="launchAndroidApp('com.waze', 'Waze')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">🧭</div><p class="text-[11px] font-medium mt-1">Waze</p>
+        </button>
+        <button onclick="launchAndroidApp('com.google.android.youtube', 'YouTube')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">🎬</div><p class="text-[11px] font-medium mt-1">YouTube</p>
+        </button>
+        <button onclick="closeAllModals(); showToast('Telefone Bluetooth conectado')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
+          <div class="text-xl">📞</div><p class="text-[11px] font-medium mt-1">Telefone</p>
         </button>
         <button onclick="openModal('modal-car'); setCarModalTab('software')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:scale-105 transition-transform">
           <div class="text-xl">🚗</div><p class="text-[11px] font-medium mt-1">Model 3 3D</p>
@@ -1056,52 +1022,55 @@
           <span class="text-xl">🎬</span>
           <p class="text-xs font-semibold mt-1">YouTube</p>
         </button>
-        <button onclick="launchAndroidApp('com.waze', 'Waze')" class="p-3 rounded-2xl bg-blue-500/10 hover:bg-blue-500/20 text-center transition-colors">
-          <span class="text-xl">🗺️</span>
-          <p class="text-xs font-semibold mt-1">Waze</p>
-        </button>
-        <button onclick="launchAndroidApp('com.spotify.music', 'Spotify')" class="p-3 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-center transition-colors">
-          <span class="text-xl">🎵</span>
-          <p class="text-xs font-semibold mt-1">Spotify</p>
-        </button>
-        <button onclick="launchAndroidApp('com.google.android.apps.maps', 'Google Maps')" class="p-3 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-center transition-colors">
-          <span class="text-xl">📍</span>
+        <button onclick="launchAndroidApp('com.google.android.apps.maps', 'Google Maps')" class="p-3 rounded-2xl bg-blue-500/10 hover:bg-blue-500/20 text-center transition-colors">
+          <span class="text-xl">⚡</span>
           <p class="text-xs font-semibold mt-1">Maps</p>
+        </button>
+        <button onclick="showToast('Abrindo Previsão do Tempo...')" class="p-3 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-center transition-colors">
+          <span class="text-xl">☀️</span>
+          <p class="text-xs font-semibold mt-1">Clima Local</p>
+        </button>
+        <button onclick="showToast('Abrindo Arcade Tesla...')" class="p-3 rounded-2xl bg-purple-500/10 hover:bg-purple-500/20 text-center transition-colors">
+          <span class="text-xl">🎮</span>
+          <p class="text-xs font-semibold mt-1">Arcade</p>
         </button>
       </div>
     </div>
   </main>
 
   <!-- ===================================================================== -->
-  <!-- DOCK INFERIOR ESTILO TESLA V12 (CLIMA, APPS, CONFIGURAÇÕES E VOLUME)  -->
+  <!-- DOCK INFERIOR ESTILO TESLA V12                                        -->
   <!-- ===================================================================== -->
-  <footer class="android-dock-safe bg-white/95 dark:bg-[#0d0f14]/95 border-t border-zinc-200/80 dark:border-zinc-800/90 px-3 sm:px-5 flex items-center justify-between gap-2 z-50 shrink-0 backdrop-blur-xl">
-
-    <div class="flex items-center gap-1.5 sm:gap-3">
-      <button onclick="openModal('modal-car')" title="Controles do Veículo" class="p-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700/80 transition-all active:scale-95">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 17h14M6 12l2-5h8l2 5M4 12h16v5H4z"/>
-          <circle cx="7.5" cy="17.5" r="1.5" fill="currentColor"/>
-          <circle cx="16.5" cy="17.5" r="1.5" fill="currentColor"/>
+  <footer class="dock-safe-area shrink-0 min-h-[60px] bg-white/95 dark:bg-[#0b0c10]/95 border-t border-zinc-200/80 dark:border-zinc-900 px-3 sm:px-5 pt-2 flex items-center justify-between gap-2 z-50">
+    <!-- Esquerda: Menu do Carro + Desembaçador + Clima Motorista + Banco + A/C -->
+    <div class="flex items-center gap-1.5 sm:gap-2.5">
+      <button onclick="openModal('modal-car')" title="Menu do Veículo" class="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 flex items-center justify-center transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M5 13l1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13"/>
+          <path d="M3 13h18v4a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4z"/>
+          <circle cx="7.5" cy="14.5" r="0.8" fill="currentColor"/>
+          <circle cx="16.5" cy="14.5" r="0.8" fill="currentColor"/>
         </svg>
       </button>
 
-      <button id="btn-defrost-front" onclick="toggleDefrost('front')" title="Desembaçador Dianteiro" class="hidden lg:flex p-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 transition-colors">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l3-10h10l3 10H4z"/><path d="M9 14c0-1.5 1-2 1-3.5M12 14c0-1.5 1-2 1-3.5M15 14c0-1.5 1-2 1-3.5"/></svg>
+      <button id="btn-defrost-front" onclick="toggleDefrost('front')" title="Desembaçador Dianteiro" class="hidden sm:flex w-9 h-9 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-800 items-center justify-center text-zinc-500 dark:text-zinc-400 transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 17l3-10h10l3 10z"/>
+          <path d="M9 13v2M12 12v3M15 13v2"/>
+        </svg>
       </button>
 
-      <div class="flex items-center gap-1 sm:gap-1.5">
-        <button onclick="changeTemp('driver', -0.5)" class="w-7 h-7 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-500 dark:text-zinc-400 text-sm font-bold">‹</button>
-        <span id="temp-driver" class="text-sm sm:text-base font-medium tabular-nums min-w-[42px] text-center">21.5°</span>
-        <button onclick="changeTemp('driver', 0.5)" class="w-7 h-7 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-500 dark:text-zinc-400 text-sm font-bold">›</button>
+      <div class="flex items-center gap-0.5 sm:gap-1">
+        <button onclick="changeTemp('driver', -0.5)" class="p-1.5 text-zinc-400 hover:text-zinc-800 dark:hover:text-white text-sm font-bold">‹</button>
+        <span id="temp-driver" class="text-sm sm:text-base font-semibold tabular-nums w-11 text-center">21.5°</span>
+        <button onclick="changeTemp('driver', 0.5)" class="p-1.5 text-zinc-400 hover:text-zinc-800 dark:hover:text-white text-sm font-bold">›</button>
       </div>
 
-      <button onclick="cycleSeatHeat()" title="Aquecimento do Banco" class="hidden sm:flex flex-col items-center justify-center px-2 py-1 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
-        <svg id="icon-seat-heat" class="w-4 h-4 text-zinc-500 dark:text-zinc-400 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M7 18h10l2-5H9l-1-6H5"/>
-          <path d="M12 7v3M15 7v3"/>
+      <button onclick="cycleSeatHeat()" title="Aquecimento do Banco" class="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors">
+        <svg id="icon-seat-heat" class="w-4 h-4 text-zinc-400 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M7 18V8a2 2 0 0 1 2-2h2l2 8h4a2 2 0 0 1 2 2v2"/>
         </svg>
-        <div class="flex items-center gap-0.5 mt-0.5">
+        <div class="flex gap-0.5">
           <span id="heat-dot-1" class="w-1.5 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
           <span id="heat-dot-2" class="w-1.5 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
           <span id="heat-dot-3" class="w-1.5 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
@@ -1113,50 +1082,64 @@
       </button>
     </div>
 
-    <div class="flex items-center gap-1.5 sm:gap-2.5">
-      <button onclick="openModal('modal-cameras')" title="Câmeras / Dashcam" class="p-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all active:scale-95">
-        <svg class="w-5 h-5 text-zinc-700 dark:text-zinc-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    <!-- Centro: Atalhos de Apps -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button onclick="openModal('modal-cameras')" title="Dashcam / Câmeras" class="w-10 h-10 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-800 flex items-center justify-center transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
       </button>
-      <button onclick="openModal('modal-energy')" title="Monitor de Energia" class="p-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all active:scale-95">
-        <svg class="w-5 h-5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <button onclick="openModal('modal-energy')" title="Energia" class="w-10 h-10 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-800 flex items-center justify-center text-emerald-500 transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
       </button>
-      <button onclick="openModal('modal-browser')" title="Atalhos & Apps" class="hidden sm:flex p-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all active:scale-95">
-        <svg class="w-5 h-5 text-blue-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <button onclick="openModal('modal-browser')" title="Navegador Web" class="hidden sm:flex w-10 h-10 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-800 items-center justify-center text-blue-500 transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="2" y1="12" x2="22" y2="12"/>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+        </svg>
       </button>
-      <button onclick="openModal('modal-apps')" title="Todos os Aplicativos" class="p-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700/80 transition-all active:scale-95">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      <button onclick="openModal('modal-apps')" title="Todos os Aplicativos" class="w-10 h-10 rounded-xl bg-zinc-200/70 dark:bg-zinc-800/80 hover:bg-zinc-300 dark:hover:bg-zinc-700 flex items-center justify-center transition-colors font-bold tracking-widest text-xs">
+        •••
       </button>
     </div>
 
-    <div class="flex items-center gap-1.5 sm:gap-3">
-      <div class="hidden md:flex items-center gap-1">
-        <button onclick="changeTemp('passenger', -0.5)" class="w-7 h-7 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-500 dark:text-zinc-400 text-sm font-bold">‹</button>
-        <span id="temp-passenger" class="text-sm sm:text-base font-medium tabular-nums min-w-[42px] text-center">22.0°</span>
-        <button onclick="changeTemp('passenger', 0.5)" class="w-7 h-7 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-500 dark:text-zinc-400 text-sm font-bold">›</button>
+    <!-- Direita: Clima Passageiro + Desembaçador Traseiro + Volume -->
+    <div class="flex items-center gap-1.5 sm:gap-2.5">
+      <div class="hidden sm:flex items-center gap-0.5 sm:gap-1">
+        <button onclick="changeTemp('passenger', -0.5)" class="p-1.5 text-zinc-400 hover:text-zinc-800 dark:hover:text-white text-sm font-bold">‹</button>
+        <span id="temp-passenger" class="text-sm sm:text-base font-semibold tabular-nums w-11 text-center">22.0°</span>
+        <button onclick="changeTemp('passenger', 0.5)" class="p-1.5 text-zinc-400 hover:text-zinc-800 dark:hover:text-white text-sm font-bold">›</button>
       </div>
 
-      <button id="btn-defrost-rear" onclick="toggleDefrost('rear')" title="Desembaçador Traseiro" class="hidden lg:flex p-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 transition-colors">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M9 15c0-1.5 1-2 1-3.5M12 15c0-1.5 1-2 1-3.5M15 15c0-1.5 1-2 1-3.5"/></svg>
+      <button id="btn-defrost-rear" onclick="toggleDefrost('rear')" title="Desembaçador Traseiro" class="hidden md:flex w-9 h-9 rounded-xl hover:bg-zinc-200/70 dark:hover:bg-zinc-800 items-center justify-center text-zinc-500 dark:text-zinc-400 transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="6" width="16" height="12" rx="2"/>
+          <path d="M9 11v2M12 10v4M15 11v2"/>
+        </svg>
       </button>
 
-      <div class="flex items-center gap-1 sm:gap-1.5">
-        <button onclick="changeVolume(-10)" class="w-7 h-7 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-500 dark:text-zinc-400 text-sm font-bold">‹</button>
-        <button onclick="toggleMute()" title="Silenciar / Ativar Som" class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+      <div class="flex items-center gap-1">
+        <button onclick="changeVolume(-10)" class="p-1.5 text-zinc-400 hover:text-zinc-800 dark:hover:text-white text-sm font-bold">‹</button>
+        <button onclick="toggleMute()" title="Silenciar / Ativar Som" class="flex flex-col items-center gap-1 px-1">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path id="vol-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            <path id="vol-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
           </svg>
-          <div class="w-8 h-1 bg-zinc-300 dark:bg-zinc-700 rounded-full overflow-hidden">
+          <div class="w-10 h-1 bg-zinc-300 dark:bg-zinc-700 rounded-full overflow-hidden">
             <div id="volume-bar" class="h-full bg-zinc-800 dark:bg-white rounded-full transition-all" style="width: 60%;"></div>
           </div>
         </button>
-        <button onclick="changeVolume(10)" class="w-7 h-7 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-500 dark:text-zinc-400 text-sm font-bold">›</button>
+        <button onclick="changeVolume(10)" class="p-1.5 text-zinc-400 hover:text-zinc-800 dark:hover:text-white text-sm font-bold">›</button>
       </div>
     </div>
   </footer>
 
   <!-- ===================================================================== -->
-  <!-- MÓDULO PRINCIPAL: THREE.JS + INDEXEDDB + SPOTIFY EMBED + MAPLIBRE 3D  -->
+  <!-- MÓDULO PRINCIPAL: THREE.JS + INDEXEDDB + IA + SPOTIFY + GPS + ANDROID -->
   <!-- ===================================================================== -->
   <script type="module">
     import * as THREE from 'three';
@@ -1165,101 +1148,11 @@
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-    const nativeAndroid = window.AndroidCockpit || null;
-    const isNativeAPK = Boolean(nativeAndroid);
+    // Ponte nativa opcional para o APK Android (Capacitor)
+    const nativeBridge = () => (typeof window.AndroidCockpit !== 'undefined' ? window.AndroidCockpit : null);
 
     // =========================================================================
-    // 0. MANIFEST PWA E INDEXEDDB (PARA SALVAR O ARQUIVO .GLB NO NAVEGADOR)
-    // =========================================================================
-    if (!isNativeAPK) {
-      try {
-        const pwaManifest = {
-          name: 'Tesla Model 3 Cockpit',
-          short_name: 'Tesla UI',
-          display: 'fullscreen',
-          orientation: 'landscape',
-          background_color: '#090a0d',
-          theme_color: '#090a0d',
-          start_url: window.location.pathname || './'
-        };
-        const manifestBlob = new Blob([JSON.stringify(pwaManifest)], { type: 'application/manifest+json' });
-        const manifestLink = document.createElement('link');
-        manifestLink.rel = 'manifest';
-        manifestLink.href = URL.createObjectURL(manifestBlob);
-        document.head.appendChild(manifestLink);
-      } catch (e) {}
-    }
-
-    const GLB_DB_NAME = 'tesla_cockpit_db';
-    const GLB_STORE_NAME = 'models';
-    const GLB_KEY = 'custom_tesla_glb';
-
-    function openGLBDatabase() {
-      return new Promise((resolve, reject) => {
-        if (!('indexedDB' in window)) {
-          reject(new Error('IndexedDB indisponível'));
-          return;
-        }
-        const req = indexedDB.open(GLB_DB_NAME, 1);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(GLB_STORE_NAME)) {
-            db.createObjectStore(GLB_STORE_NAME);
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function saveGLBToIndexedDB(file) {
-      try {
-        const db = await openGLBDatabase();
-        const tx = db.transaction(GLB_STORE_NAME, 'readwrite');
-        tx.objectStore(GLB_STORE_NAME).put({ name: file.name, blob: file, savedAt: Date.now() }, GLB_KEY);
-        await new Promise((resolve, reject) => {
-          tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error);
-        });
-        db.close();
-        return true;
-      } catch (e) {
-        console.warn('Não foi possível salvar o GLB no IndexedDB:', e);
-        return false;
-      }
-    }
-
-    async function loadGLBFromIndexedDB() {
-      try {
-        const db = await openGLBDatabase();
-        const tx = db.transaction(GLB_STORE_NAME, 'readonly');
-        const req = tx.objectStore(GLB_STORE_NAME).get(GLB_KEY);
-        const result = await new Promise((resolve, reject) => {
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => reject(req.error);
-        });
-        db.close();
-        return result;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    async function deleteGLBFromIndexedDB() {
-      try {
-        const db = await openGLBDatabase();
-        const tx = db.transaction(GLB_STORE_NAME, 'readwrite');
-        tx.objectStore(GLB_STORE_NAME).delete(GLB_KEY);
-        await new Promise((resolve, reject) => {
-          tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error);
-        });
-        db.close();
-      } catch (e) {}
-    }
-
-    // =========================================================================
-    // 1. ESTADO GLOBAL DO VEÍCULO E RECURSOS ANDROID
+    // 1. ESTADO GLOBAL DO VEÍCULO E DA INTERFACE
     // =========================================================================
     const state = {
       darkMode: true,
@@ -1267,19 +1160,15 @@
       hasCustomGLB: false,
       gpsLocated: false,
       realGpsMode: false,
+      aiCamActive: false,
       gpsTargetSpeed: 0,
       gpsHeading: null,
-      gpsAccuracy: null,
-      gpsLastSpeed: 0,
-      gpsPowerHint: 0,
-      wakeLockEnabled: isNativeAPK,
-      thermalMode: false,
+      ecoMode30fps: false,
+      wakeLockActive: false,
       syncTabletBattery: false,
-      tabletCharging: false,
       panelExpanded: true,
       powerLevel: 0,
       activeCard: 0,
-      spotifyEmbed: localStorage.getItem('tesla_spotify_embed') === '1',
       tripDistance: 12.4,
       defrostFront: false,
       defrostRear: false,
@@ -1306,12 +1195,102 @@
       seatHeat: 0,
       acOn: true,
       volume: 60,
-      muted: false
+      muted: false,
+      spotifyEmbedMode: false
     };
     window.state = state;
 
     // =========================================================================
-    // 2. CENA 3D INTERATIVA EM THREE.JS (TESLA GLB + HORIZONTE + TRÁFEGO 3D)
+    // 1B. INDEXEDDB PARA SALVAR O MODELO .GLB PERMANENTEMENTE NO NAVEGADOR
+    // =========================================================================
+    const GLB_DB_NAME = 'TeslaCockpit3D';
+    const GLB_STORE = 'models';
+    const GLB_KEY = 'saved_tesla_glb';
+
+    function openGlbDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB indisponível'));
+          return;
+        }
+        const req = indexedDB.open(GLB_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(GLB_STORE)) {
+            db.createObjectStore(GLB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveGLBToDB(name, arrayBuffer) {
+      try {
+        const db = await openGlbDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(GLB_STORE, 'readwrite');
+          tx.objectStore(GLB_STORE).put({ name, buffer: arrayBuffer }, GLB_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+        const clearBtn = document.getElementById('btn-clear-glb');
+        if (clearBtn) clearBtn.classList.remove('hidden');
+      } catch (e) {
+        console.warn('Não foi possível salvar no IndexedDB:', e);
+      }
+    }
+
+    async function loadGLBFromDB() {
+      try {
+        const db = await openGlbDb();
+        const data = await new Promise((resolve, reject) => {
+          const tx = db.transaction(GLB_STORE, 'readonly');
+          const req = tx.objectStore(GLB_STORE).get(GLB_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        return data;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    window.clearSavedGLB = async () => {
+      try {
+        const db = await openGlbDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(GLB_STORE, 'readwrite');
+          tx.objectStore(GLB_STORE).delete(GLB_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch (e) {}
+
+      while (customCarGroup.children.length > 0) {
+        customCarGroup.remove(customCarGroup.children[0]);
+      }
+      customParts.frunk = null;
+      customParts.trunk = null;
+      customParts.wheels = [];
+      customParts.paintMats = [];
+      carGroup.visible = true;
+      state.hasCustomGLB = false;
+
+      const statusEl = document.getElementById('glb-status-label');
+      const clearBtn = document.getElementById('btn-clear-glb');
+      const rotateBtn = document.getElementById('btn-rotate-glb');
+      if (statusEl) statusEl.textContent = 'Modelo salvo removido. Envie ou arraste um novo .glb';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      if (rotateBtn) rotateBtn.classList.add('hidden');
+      showToast('Cache 3D limpo');
+    };
+
+    // =========================================================================
+    // 2. CENA 3D INTERATIVA EM THREE.JS
     // =========================================================================
     const container = document.getElementById('three-container');
     const initWidth = Math.max(container.clientWidth, 1);
@@ -1333,7 +1312,7 @@
       alpha: true,
       powerPreference: 'high-performance'
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(initWidth, initHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1376,6 +1355,7 @@
     rimLight.position.set(-5, 4, -6);
     scene.add(rimLight);
 
+    // Piso e faixas da pista 3D
     const groundMat = new THREE.MeshStandardMaterial({
       color: 0x0d0f14,
       roughness: 0.9,
@@ -1417,6 +1397,7 @@
       });
     }
 
+    // Tráfego 3D simulado
     const trafficGroup = new THREE.Group();
     scene.add(trafficGroup);
     const trafficBodyMat = new THREE.MeshStandardMaterial({
@@ -1452,6 +1433,178 @@
     createTrafficCar(-3.55, -14, -1.8);
     trafficGroup.visible = false;
 
+    // Grupo 3D para objetos detectados pela Câmera IA
+    const aiObjectsGroup = new THREE.Group();
+    scene.add(aiObjectsGroup);
+    const aiPersonMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45, metalness: 0.1 });
+    const aiBikeMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.45, metalness: 0.3 });
+    const aiTruckMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5, metalness: 0.25 });
+
+    function createAIMesh(type) {
+      const g = new THREE.Group();
+      if (type === 'person') {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 1.15, 12), aiPersonMat);
+        body.position.y = 0.6;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), aiPersonMat);
+        head.position.y = 1.42;
+        g.add(body, head);
+      } else if (type === 'truck' || type === 'bus') {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.1, 5.2), aiTruckMat);
+        box.position.y = 1.25;
+        g.add(box);
+      } else if (type === 'motorcycle' || type === 'bicycle') {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 1.75), aiBikeMat);
+        base.position.y = 0.55;
+        g.add(base);
+      } else {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.58, 4.1), trafficBodyMat);
+        base.position.y = 0.45;
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.42, 2.0), trafficCabinMat);
+        top.position.set(0, 0.92, -0.15);
+        g.add(base, top);
+      }
+      return g;
+    }
+
+    let aiModel = null;
+    let aiStream = null;
+    let aiDetectInterval = null;
+    let aiBusy = false;
+    const AI_TARGET_CLASSES = new Set(['car', 'truck', 'bus', 'motorcycle', 'bicycle', 'person']);
+
+    function updateAICamUI() {
+      const hudBtn = document.getElementById('btn-hud-ai-cam');
+      const modalBtn = document.getElementById('btn-toggle-ai-cam');
+      const preview = document.getElementById('ai-cam-preview');
+
+      if (hudBtn) {
+        hudBtn.textContent = state.aiCamActive ? 'IA ON' : 'IA';
+        hudBtn.className = state.aiCamActive
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-purple-500/25 text-purple-400 border border-purple-500/40 transition-all'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-zinc-900/10 dark:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:bg-purple-500/20 hover:text-purple-500 transition-all';
+      }
+      if (modalBtn) {
+        modalBtn.textContent = state.aiCamActive ? 'Ativo' : 'Ativar';
+        modalBtn.className = state.aiCamActive
+          ? 'px-3.5 py-2 rounded-xl bg-purple-500 text-white text-xs font-semibold transition-colors shrink-0'
+          : 'px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors shrink-0';
+      }
+      if (preview) {
+        preview.classList.toggle('hidden', !state.aiCamActive);
+      }
+    }
+
+    function stopAICamera() {
+      state.aiCamActive = false;
+      if (aiDetectInterval) {
+        clearInterval(aiDetectInterval);
+        aiDetectInterval = null;
+      }
+      if (aiStream) {
+        aiStream.getTracks().forEach(t => t.stop());
+        aiStream = null;
+      }
+      while (aiObjectsGroup.children.length > 0) {
+        aiObjectsGroup.remove(aiObjectsGroup.children[0]);
+      }
+      if (state.gear === 'D') trafficGroup.visible = true;
+      updateAICamUI();
+    }
+
+    async function runAIDetectionFrame() {
+      if (!state.aiCamActive || !aiModel || aiBusy) return;
+      const video = document.getElementById('ai-video');
+      const canvas = document.getElementById('ai-canvas');
+      if (!video || !canvas || video.readyState < 2) return;
+
+      aiBusy = true;
+      try {
+        const predictions = await aiModel.detect(video);
+        const filtered = predictions.filter(p => p.score >= 0.45 && AI_TARGET_CLASSES.has(p.class));
+
+        const vw = video.videoWidth || 640;
+        const vh = video.videoHeight || 360;
+        canvas.width = vw;
+        canvas.height = vh;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, vw, vh);
+
+        while (aiObjectsGroup.children.length > 0) {
+          aiObjectsGroup.remove(aiObjectsGroup.children[0]);
+        }
+
+        filtered.forEach(pred => {
+          const [bx, by, bw, bh] = pred.bbox;
+          const color = pred.class === 'person' ? '#f59e0b' : (pred.class === 'bicycle' || pred.class === 'motorcycle' ? '#10b981' : '#a855f7');
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.fillStyle = color;
+          ctx.font = 'bold 14px Inter, sans-serif';
+          ctx.fillText(pred.class, bx + 4, Math.max(16, by - 4));
+
+          const normX = ((bx + bw / 2) / vw) - 0.5;
+          const x3d = -normX * 11.5;
+          const heightRatio = Math.max(0.08, Math.min(0.9, bh / vh));
+          const z3d = 4.2 + (1 - heightRatio) * 18.0;
+
+          const mesh = createAIMesh(pred.class);
+          mesh.position.set(x3d, 0, z3d);
+          aiObjectsGroup.add(mesh);
+        });
+
+        const countEl = document.getElementById('ai-cam-count');
+        if (countEl) countEl.textContent = `IA • ${filtered.length}`;
+      } catch (e) {
+        console.warn('Erro na detecção IA:', e);
+      } finally {
+        aiBusy = false;
+      }
+    }
+
+    window.toggleAICamera = async () => {
+      if (state.aiCamActive) {
+        stopAICamera();
+        showToast('Câmera IA desativada');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Câmera não disponível neste navegador');
+        return;
+      }
+      if (typeof cocoSsd === 'undefined') {
+        showToast('Modelo de IA ainda carregando ou sem internet');
+        return;
+      }
+
+      try {
+        showToast('Iniciando câmera e carregando IA...');
+        aiStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 360 } },
+          audio: false
+        });
+        const video = document.getElementById('ai-video');
+        video.srcObject = aiStream;
+        await video.play();
+
+        if (!aiModel) {
+          aiModel = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+        }
+
+        state.aiCamActive = true;
+        trafficGroup.visible = false;
+        updateAICamUI();
+        aiDetectInterval = setInterval(runAIDetectionFrame, 280);
+        showToast('Câmera IA ativa: detectando carros e pessoas');
+      } catch (err) {
+        stopAICamera();
+        showToast('Permita o acesso à câmera para usar a IA');
+        console.error(err);
+      }
+    };
+
+    // Materiais do modelo 3D padrão (fallback antes do tesla.glb)
     const bodyPaintMat = new THREE.MeshPhysicalMaterial({
       color: 0xf8fafc,
       metalness: 0.35,
@@ -1479,7 +1632,6 @@
 
     const customCarGroup = new THREE.Group();
     scene.add(customCarGroup);
-    let customCarModel = null;
     const customParts = {
       frunk: null,
       trunk: null,
@@ -1667,14 +1819,14 @@
     });
 
     // =========================================================================
-    // 2B. CARREGADOR GLTF/GLB COM SUPORTE DRACO + CACHE INDEXEDDB
+    // 2B. CARREGADOR GLTF/GLB COM PIVÔ CENTRALIZADO NAS RODAS
     // =========================================================================
     const gltfLoader = new GLTFLoader();
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
     gltfLoader.setDRACOLoader(dracoLoader);
 
-    function mountCustomGLB(gltf, labelName = 'tesla.glb', silent = false, fromCache = false) {
+    function mountCustomGLB(gltf, labelName = 'tesla.glb', silent = false) {
       while (customCarGroup.children.length > 0) {
         customCarGroup.remove(customCarGroup.children[0]);
       }
@@ -1684,6 +1836,7 @@
       customParts.wheels = [];
       customParts.paintMats = [];
 
+      const rawWheelNodes = [];
       const model = gltf.scene;
       model.traverse((obj) => {
         const lowerName = (obj.name || '').toLowerCase();
@@ -1695,6 +1848,15 @@
         if (!customParts.trunk && (lowerName.includes('boot_dummy') || lowerName.includes('trunk'))) {
           obj.userData.baseRotX = obj.rotation.x;
           customParts.trunk = obj;
+        }
+
+        if (
+          lowerName === 'wheels_285' ||
+          lowerName === 'wheels_001_293' ||
+          lowerName.startsWith('wheel_') ||
+          /^wheels?_\d+$/.test(lowerName)
+        ) {
+          rawWheelNodes.push(obj);
         }
 
         if (obj.isMesh) {
@@ -1716,11 +1878,9 @@
       const size = box.getSize(new THREE.Vector3());
       const maxDim = Math.max(size.x, size.y, size.z);
       if (maxDim > 0) {
-        const scale = 4.65 / maxDim;
-        model.scale.setScalar(scale);
+        model.scale.setScalar(4.65 / maxDim);
       }
 
-      model.updateMatrixWorld(true);
       const scaledBox = new THREE.Box3().setFromObject(model);
       const center = scaledBox.getCenter(new THREE.Vector3());
       model.position.x = -center.x;
@@ -1729,84 +1889,32 @@
 
       customCarGroup.rotation.y = 0;
       customCarGroup.add(model);
-      customCarModel = model;
-
       customCarGroup.updateMatrixWorld(true);
-      const finalCarSize = scaledBox.getSize(new THREE.Vector3());
-      const carLengthAxis = finalCarSize.z >= finalCarSize.x ? 'z' : 'x';
-      const wheelAxleAxis = carLengthAxis === 'z' ? 'x' : 'z';
 
-      const wheelExcludeRe = /(steer|volante|caliper|pin[cç]a|brake|freio|disc|rotor|susp|shock|spring|fender|arch|well|mud|flap|door|porta|bonnet|hood|boot|trunk|body|chassis|glass|light|mirror)/i;
-      const wheelExactNodeRe = /(^|[_\-\s.])(wheels?|tires?|tyres?|rodas?|pneus?)([_\-\s.\d]|$)/i;
-
-      const explicitWheelNodes = [];
-      model.traverse((obj) => {
-        const name = obj.name || '';
-        const lower = name.toLowerCase();
-        if (wheelExcludeRe.test(lower)) return;
-
-        if (lower === 'wheels_285' || lower === 'wheels_001_293' || lower.startsWith('wheel_') || lower.startsWith('wheels_')) {
-          explicitWheelNodes.push(obj);
-        }
-      });
-
-      let targetWheelNodes = explicitWheelNodes;
-      if (targetWheelNodes.length === 0) {
-        const fallbackNodes = [];
-        model.traverse((obj) => {
-          const name = obj.name || '';
-          if (!name || wheelExcludeRe.test(name)) return;
-          if (wheelExactNodeRe.test(name)) {
-            fallbackNodes.push(obj);
-          }
-        });
-        const fallbackSet = new Set(fallbackNodes);
-        targetWheelNodes = fallbackNodes.filter((node) => {
-          let p = node.parent;
-          while (p) {
-            if (fallbackSet.has(p)) return false;
-            p = p.parent;
-          }
-          return true;
-        });
-      }
-
-      const getDepth = (obj) => {
+      // Desacopla em ordem de profundidade e centraliza o pivô no cubo de cada eixo
+      const getDepth = (node) => {
         let d = 0;
-        let p = obj.parent;
-        while (p) {
-          d++;
-          p = p.parent;
-        }
+        let cur = node.parent;
+        while (cur) { d++; cur = cur.parent; }
         return d;
       };
+      rawWheelNodes.sort((a, b) => getDepth(b) - getDepth(a));
 
-      targetWheelNodes.sort((a, b) => getDepth(b) - getDepth(a));
-      targetWheelNodes.forEach((node) => {
-        customCarGroup.attach(node);
-      });
-      customCarGroup.updateMatrixWorld(true);
+      rawWheelNodes.forEach((wheelNode) => {
+        const wBox = new THREE.Box3().setFromObject(wheelNode);
+        if (wBox.isEmpty()) return;
 
-      targetWheelNodes.forEach((node, idx) => {
-        const wheelBox = new THREE.Box3().setFromObject(node);
-        if (wheelBox.isEmpty()) return;
+        const wCenter = wBox.getCenter(new THREE.Vector3());
+        const wSize = wBox.getSize(new THREE.Vector3());
+        if (wSize.y < 0.1 || wSize.z > 1.8) return;
 
-        const wheelSize = wheelBox.getSize(new THREE.Vector3());
-        if (wheelSize[carLengthAxis] > finalCarSize[carLengthAxis] * 0.45) return;
-
-        const centerWorld = wheelBox.getCenter(new THREE.Vector3());
-        const centerLocal = customCarGroup.worldToLocal(centerWorld.clone());
+        customCarGroup.attach(wheelNode);
 
         const pivot = new THREE.Group();
-        pivot.name = `wheel_axle_pivot_${idx}`;
-        pivot.position.copy(centerLocal);
-        pivot.userData.axleAxis = wheelAxleAxis;
-        pivot.userData.radius = Math.max(0.2, wheelSize.y * 0.5);
-
+        pivot.position.copy(wCenter);
+        pivot.userData.radius = Math.max(0.25, wSize.y * 0.5);
         customCarGroup.add(pivot);
-        pivot.updateMatrixWorld(true);
-        pivot.attach(node);
-
+        pivot.attach(wheelNode);
         customParts.wheels.push(pivot);
       });
 
@@ -1815,93 +1923,60 @@
 
       const statusEl = document.getElementById('glb-status-label');
       const rotateBtn = document.getElementById('btn-rotate-glb');
-      const clearBtn = document.getElementById('btn-clear-glb');
-      if (statusEl) {
-        statusEl.textContent = fromCache ? `Salvo localmente: ${labelName}` : `Ativo: ${labelName}`;
-      }
+      if (statusEl) statusEl.textContent = `Ativo: ${labelName}`;
       if (rotateBtn) rotateBtn.classList.remove('hidden');
-      if (clearBtn) clearBtn.classList.toggle('hidden', !fromCache);
 
       if (!silent) showToast(`Tesla Model 3 3D carregado: ${labelName}`);
     }
 
-    function loadGLBFromFile(file, persist = true) {
+    function loadGLBFromFile(file) {
       if (!file) return;
-      const objectUrl = URL.createObjectURL(file);
       const statusEl = document.getElementById('glb-status-label');
-      if (statusEl) statusEl.textContent = `Carregando ${file.name}...`;
+      if (statusEl) statusEl.textContent = `Carregando e salvando ${file.name}...`;
 
-      gltfLoader.load(
-        objectUrl,
-        async (gltf) => {
-          let saved = false;
-          if (persist) {
-            saved = await saveGLBToIndexedDB(file);
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const arrayBuffer = e.target.result;
+        gltfLoader.parse(
+          arrayBuffer,
+          '',
+          async (gltf) => {
+            mountCustomGLB(gltf, file.name, false);
+            await saveGLBToDB(file.name, arrayBuffer);
+          },
+          (err) => {
+            if (statusEl) statusEl.textContent = 'Erro ao ler o arquivo .glb';
+            showToast('Não foi possível carregar este arquivo .glb');
+            console.error(err);
           }
-          mountCustomGLB(gltf, file.name, false, saved);
-          if (saved) showToast(`${file.name} salvo para abrir automaticamente!`);
-          URL.revokeObjectURL(objectUrl);
-        },
-        undefined,
-        (err) => {
-          URL.revokeObjectURL(objectUrl);
-          if (statusEl) statusEl.textContent = 'Erro ao ler o arquivo .glb';
-          showToast('Não foi possível carregar este arquivo .glb');
-          console.error(err);
-        }
-      );
+        );
+      };
+      reader.readAsArrayBuffer(file);
     }
-
-    window.clearSavedGLB = async () => {
-      await deleteGLBFromIndexedDB();
-      while (customCarGroup.children.length > 0) {
-        customCarGroup.remove(customCarGroup.children[0]);
-      }
-      customCarModel = null;
-      customParts.frunk = null;
-      customParts.trunk = null;
-      customParts.wheels = [];
-      customParts.paintMats = [];
-      state.hasCustomGLB = false;
-      carGroup.visible = true;
-
-      const statusEl = document.getElementById('glb-status-label');
-      const rotateBtn = document.getElementById('btn-rotate-glb');
-      const clearBtn = document.getElementById('btn-clear-glb');
-      if (statusEl) statusEl.textContent = 'Cache limpo. Envie ou arraste um arquivo .glb';
-      if (rotateBtn) rotateBtn.classList.add('hidden');
-      if (clearBtn) clearBtn.classList.add('hidden');
-      showToast('Modelo salvo removido do navegador');
-    };
 
     async function autoLoadTesla() {
       const statusEl = document.getElementById('glb-status-label');
+      const clearBtn = document.getElementById('btn-clear-glb');
 
-      // 1. Tenta carregar primeiro o modelo salvo pelo usuário no IndexedDB
-      const cached = await loadGLBFromIndexedDB();
-      if (cached && cached.blob) {
-        const objectUrl = URL.createObjectURL(cached.blob);
-        if (statusEl) statusEl.textContent = `Carregando modelo salvo (${cached.name})...`;
-        gltfLoader.load(
-          objectUrl,
+      const saved = await loadGLBFromDB();
+      if (saved && saved.buffer) {
+        if (statusEl) statusEl.textContent = `Restaurando ${saved.name}...`;
+        gltfLoader.parse(
+          saved.buffer,
+          '',
           (gltf) => {
-            mountCustomGLB(gltf, cached.name || 'tesla.glb', true, true);
-            URL.revokeObjectURL(objectUrl);
+            mountCustomGLB(gltf, `${saved.name} (salvo)`, true);
+            if (clearBtn) clearBtn.classList.remove('hidden');
           },
-          undefined,
-          () => {
-            URL.revokeObjectURL(objectUrl);
-            tryLoadHostedGLB();
-          }
+          () => fallbackFetchGLB()
         );
         return;
       }
 
-      // 2. Caso não exista no IndexedDB, tenta carregar ./tesla.glb do servidor (Vercel/GitHub/APK)
-      tryLoadHostedGLB();
+      fallbackFetchGLB();
     }
 
-    function tryLoadHostedGLB() {
+    function fallbackFetchGLB() {
       const statusEl = document.getElementById('glb-status-label');
       if (window.location.protocol === 'blob:' || window.location.protocol === 'file:') {
         if (statusEl) statusEl.textContent = 'Arraste seu tesla.glb na tela ou clique no botão';
@@ -1911,13 +1986,13 @@
       const candidates = ['./tesla.glb', './tesla_model_3.glb', './tesla-model-3.glb'];
       const tryNext = (idx) => {
         if (idx >= candidates.length) {
-          if (statusEl) statusEl.textContent = 'Envie seu tesla.glb (ele fica salvo automaticamente)';
+          if (statusEl) statusEl.textContent = 'Salve o arquivo como tesla.glb ou arraste aqui';
           return;
         }
         const path = candidates[idx];
         gltfLoader.load(
           path,
-          (gltf) => mountCustomGLB(gltf, path.replace('./', ''), true, false),
+          (gltf) => mountCustomGLB(gltf, path.replace('./', ''), true),
           undefined,
           () => tryNext(idx + 1)
         );
@@ -1942,7 +2017,7 @@
         dropOverlayEl.classList.add('hidden');
         const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
         if (file && (file.name.toLowerCase().endsWith('.glb') || file.name.toLowerCase().endsWith('.gltf'))) {
-          loadGLBFromFile(file, true);
+          loadGLBFromFile(file);
         } else {
           showToast('Solte um arquivo 3D no formato .glb ou .gltf');
         }
@@ -1951,7 +2026,7 @@
 
     window.handleGLBFile = (event) => {
       const file = event.target.files && event.target.files[0];
-      loadGLBFromFile(file, true);
+      loadGLBFromFile(file);
     };
 
     window.rotateCustomCar = () => {
@@ -1963,6 +2038,7 @@
       showToast('Orientação do modelo 3D girada em 90°');
     };
 
+    // Projeção dos botões flutuantes 3D
     const pillAnchors = [
       { id: 'pill-frunk', pos: new THREE.Vector3(0, 0.98, 1.68) },
       { id: 'pill-trunk', pos: new THREE.Vector3(0, 1.06, -1.82) },
@@ -2000,7 +2076,7 @@
     }
 
     // =========================================================================
-    // 3. MAPA 3D HÍBRIDO (MAPLIBRE GL 3D + FALLBACK SEGURO PARA SANDBOX BLOB:)
+    // 3. MAPA 3D HÍBRIDO (MAPLIBRE GL + FALLBACK LEAFLET)
     // =========================================================================
     const SP_START = [-46.6559, -23.5614];
     let currentCarLngLat = [...SP_START];
@@ -2076,17 +2152,13 @@
 
     function canRunMapLibreSafely() {
       if (window.location.protocol === 'blob:') {
-        try {
-          void window.parent.location.href;
-        } catch (e) {
-          return false;
-        }
+        try { void window.parent.location.href; } catch (e) { return false; }
       }
       return typeof maplibregl !== 'undefined';
     }
 
     const carChevronSVG = `
-      <div class="car-chevron-inner" style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 6px 12px rgba(59,130,246,0.75));transition:transform 0.35s ease;">
+      <div style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 6px 12px rgba(59,130,246,0.75));">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="#3b82f6" stroke="#ffffff" stroke-width="2">
           <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
         </svg>
@@ -2204,25 +2276,14 @@
               }
               this.recenter(currentCarLngLat);
             },
-            setCarPosition(lngLat) {
+            setCarPosition(lngLat, heading = null) {
               glMarker.setLngLat(lngLat);
-            },
-            followGPS(lngLat, heading) {
-              glMarker.setLngLat(lngLat);
-              const opts = {
-                center: lngLat,
-                zoom: Math.max(glMap.getZoom(), 16.2),
-                pitch: state.mapPitch3D ? 58 : 0,
-                duration: 650
-              };
-              if (typeof heading === 'number' && !Number.isNaN(heading)) {
-                opts.bearing = heading;
-                glMarker.setRotation(heading);
+              if (heading !== null && Number.isFinite(heading) && state.realGpsMode) {
+                glMap.easeTo({ center: lngLat, bearing: heading, duration: 450 });
               }
-              glMap.easeTo(opts);
             },
             recenter(lngLat) {
-              glMap.flyTo({ center: lngLat, zoom: 15.8, pitch: state.mapPitch3D ? 58 : 0, bearing: state.gpsHeading ?? -18, duration: 900 });
+              glMap.flyTo({ center: lngLat, zoom: 15.8, pitch: state.mapPitch3D ? 58 : 0, bearing: -18, duration: 900 });
             },
             setPitch3D(is3D) {
               glMap.easeTo({ pitch: is3D ? 58 : 0, duration: 600 });
@@ -2303,15 +2364,7 @@
         },
         setCarPosition(lngLat) {
           lfMarker.setLatLng([lngLat[1], lngLat[0]]);
-        },
-        followGPS(lngLat, heading) {
-          lfMarker.setLatLng([lngLat[1], lngLat[0]]);
-          lfMap.panTo([lngLat[1], lngLat[0]], { animate: true, duration: 0.6 });
-          const el = lfMarker.getElement();
-          if (el && typeof heading === 'number' && !Number.isNaN(heading)) {
-            const inner = el.querySelector('.car-chevron-inner');
-            if (inner) inner.style.transform = `rotate(${heading}deg)`;
-          }
+          if (state.realGpsMode) lfMap.panTo([lngLat[1], lngLat[0]], { animate: true, duration: 0.4 });
         },
         recenter(lngLat) {
           lfMap.flyTo([lngLat[1], lngLat[0]], 16, { duration: 0.9 });
@@ -2329,352 +2382,9 @@
     const mapController = createMapController();
 
     // =========================================================================
-    // 3B. RECURSOS NATIVOS TABLET ANDROID (APK BRIDGE + TELA CHEIA + BATERIA)
-    // =========================================================================
-    let wakeLockSentinel = null;
-
-    window.launchAndroidApp = (pkg, appName) => {
-      if (nativeAndroid && typeof nativeAndroid.openApp === 'function') {
-        try {
-          const ok = nativeAndroid.openApp(pkg);
-          if (!ok) showToast(`${appName} não está instalado neste tablet`);
-          return;
-        } catch (e) {}
-      }
-      showToast(`No APK Android, este botão abre o app ${appName}`);
-    };
-
-    function updateFullscreenUI() {
-      const isFs = isNativeAPK || Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      const enterIcon = document.getElementById('icon-fs-enter');
-      const exitIcon = document.getElementById('icon-fs-exit');
-      const modalBtn = document.getElementById('btn-modal-fullscreen');
-      if (enterIcon) enterIcon.classList.toggle('hidden', isFs);
-      if (exitIcon) exitIcon.classList.toggle('hidden', !isFs);
-      if (modalBtn) {
-        modalBtn.textContent = isNativeAPK ? 'Imersivo' : (isFs ? 'Sair' : 'Ativar');
-        modalBtn.className = isFs
-          ? 'px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-semibold shrink-0'
-          : 'px-3 py-1.5 rounded-xl bg-blue-500 text-white text-xs font-semibold shrink-0';
-      }
-    }
-
-    window.toggleFullscreen = async () => {
-      if (nativeAndroid && typeof nativeAndroid.refreshFullscreen === 'function') {
-        try {
-          nativeAndroid.refreshFullscreen();
-          showToast('Modo Tela Cheia Imersivo do APK reforçado');
-          updateFullscreenUI();
-          return;
-        } catch (e) {}
-      }
-
-      try {
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-          const el = document.documentElement;
-          if (el.requestFullscreen) {
-            await el.requestFullscreen({ navigationUI: 'hide' });
-          } else if (el.webkitRequestFullscreen) {
-            el.webkitRequestFullscreen();
-          }
-          if (screen.orientation && screen.orientation.lock) {
-            try { await screen.orientation.lock('landscape'); } catch (e) {}
-          }
-          if (!state.wakeLockEnabled) {
-            await requestWakeLock(true);
-          }
-          showToast('Modo Tela Cheia Android ativado');
-        } else {
-          if (document.exitFullscreen) await document.exitFullscreen();
-          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        }
-      } catch (err) {
-        showToast('Para tela cheia no Android, use o APK ou "Adicionar à tela inicial"');
-      }
-      updateFullscreenUI();
-    };
-
-    document.addEventListener('fullscreenchange', updateFullscreenUI);
-    document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
-
-    function updateWakeLockUI() {
-      const btn = document.getElementById('btn-toggle-wakelock');
-      const desc = document.getElementById('wakelock-status-desc');
-      if (btn) {
-        btn.textContent = state.wakeLockEnabled ? 'Ativo' : 'Ativar';
-        btn.className = state.wakeLockEnabled
-          ? 'px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-semibold shrink-0'
-          : 'px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold shrink-0';
-      }
-      if (desc) {
-        desc.textContent = state.wakeLockEnabled
-          ? (isNativeAPK ? 'Tela travada acesa nativamente pelo APK Android' : 'Tela travada acesa — o tablet não irá bloquear')
-          : 'Evita que o Tablet Android bloqueie enquanto dirige';
-      }
-    }
-
-    async function requestWakeLock(silent = false) {
-      if (nativeAndroid && typeof nativeAndroid.keepScreenOn === 'function') {
-        try {
-          nativeAndroid.keepScreenOn(true);
-          state.wakeLockEnabled = true;
-          updateWakeLockUI();
-          if (!silent) showToast('Tela travada acesa (APK nativo)');
-          return true;
-        } catch (e) {}
-      }
-
-      if (!('wakeLock' in navigator)) {
-        if (!silent) showToast('Wake Lock requer HTTPS no Chrome Android ou APK');
-        return false;
-      }
-      try {
-        wakeLockSentinel = await navigator.wakeLock.request('screen');
-        state.wakeLockEnabled = true;
-        wakeLockSentinel.addEventListener('release', () => {
-          wakeLockSentinel = null;
-        });
-        updateWakeLockUI();
-        if (!silent) showToast('Wake Lock ativado: tela sempre acesa');
-        return true;
-      } catch (err) {
-        state.wakeLockEnabled = false;
-        updateWakeLockUI();
-        if (!silent) showToast('Não foi possível ativar Wake Lock neste navegador');
-        return false;
-      }
-    }
-
-    window.toggleWakeLock = async () => {
-      if (nativeAndroid && typeof nativeAndroid.keepScreenOn === 'function') {
-        try {
-          state.wakeLockEnabled = !state.wakeLockEnabled;
-          nativeAndroid.keepScreenOn(state.wakeLockEnabled);
-          updateWakeLockUI();
-          showToast(state.wakeLockEnabled ? 'Tela travada acesa (APK nativo)' : 'Bloqueio automático da tela liberado');
-          return;
-        } catch (e) {}
-      }
-
-      if (state.wakeLockEnabled && wakeLockSentinel) {
-        try { await wakeLockSentinel.release(); } catch (e) {}
-        wakeLockSentinel = null;
-        state.wakeLockEnabled = false;
-        updateWakeLockUI();
-        showToast('Wake Lock desativado');
-      } else {
-        await requestWakeLock(false);
-      }
-    };
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && state.wakeLockEnabled && !wakeLockSentinel && !isNativeAPK) {
-        requestWakeLock(true);
-      }
-    });
-
-    window.toggleThermalMode = () => {
-      state.thermalMode = !state.thermalMode;
-      const btn = document.getElementById('btn-toggle-thermal');
-      if (state.thermalMode) {
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
-        renderer.shadowMap.enabled = false;
-        keyLight.castShadow = false;
-      } else {
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-        renderer.shadowMap.enabled = true;
-        keyLight.castShadow = true;
-      }
-      if (btn) {
-        btn.textContent = state.thermalMode ? 'Ativo (30 FPS)' : 'Desativado';
-        btn.className = state.thermalMode
-          ? 'px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-semibold shrink-0'
-          : 'px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold shrink-0';
-      }
-      showToast(state.thermalMode ? 'Modo Térmico Android ativado (30 FPS)' : 'Modo Gráfico Completo (60 FPS)');
-    };
-
-    let tabletBatteryObj = null;
-
-    function renderBatteryUI() {
-      const pct = Math.max(0, Math.min(100, Math.round(state.batteryPercent)));
-      const km = Math.round(pct * 5.5);
-      state.batteryKm = km;
-
-      const textEl = document.getElementById('battery-text');
-      const fillEl = document.getElementById('battery-fill');
-      const boltEl = document.getElementById('battery-charging-bolt');
-      const modalPct = document.getElementById('charging-modal-pct');
-      const modalKm = document.getElementById('charging-modal-km');
-      const modalBar = document.getElementById('charging-modal-bar');
-      const modalStatus = document.getElementById('charging-modal-status');
-
-      if (textEl) textEl.textContent = state.showBatteryKm ? `${km} km` : `${pct}%`;
-      if (fillEl) {
-        fillEl.style.width = `${pct}%`;
-        fillEl.className = pct <= 20
-          ? 'h-full bg-red-500 rounded-[1.5px] transition-all duration-500'
-          : 'h-full bg-emerald-500 rounded-[1.5px] transition-all duration-500';
-      }
-      if (boltEl) boltEl.classList.toggle('hidden', !(state.syncTabletBattery && state.tabletCharging));
-      if (modalPct) modalPct.textContent = `${pct}%`;
-      if (modalKm) modalKm.textContent = `• ${km} km`;
-      if (modalBar) modalBar.style.width = `${pct}%`;
-      if (modalStatus) {
-        modalStatus.textContent = state.syncTabletBattery
-          ? (state.tabletCharging ? 'Carregando via USB (Ignição)' : 'Bateria do Tablet Android')
-          : 'Pronto para condução';
-      }
-    }
-
-    function applyTabletBatteryReading() {
-      if (!tabletBatteryObj || !state.syncTabletBattery) return;
-      state.batteryPercent = Math.round(tabletBatteryObj.level * 100);
-      state.tabletCharging = Boolean(tabletBatteryObj.charging);
-      renderBatteryUI();
-
-      const info = document.getElementById('tablet-battery-info');
-      if (info) {
-        info.textContent = `Tablet em ${state.batteryPercent}% • ${state.tabletCharging ? 'Carregador conectado ⚡' : 'Usando bateria'}`;
-      }
-    }
-
-    window.toggleTabletBatterySync = async () => {
-      if (!('getBattery' in navigator)) {
-        showToast('Leitura de bateria disponível no Android WebView / Chrome');
-        return;
-      }
-      state.syncTabletBattery = !state.syncTabletBattery;
-      const btn = document.getElementById('btn-sync-tablet-bat');
-      if (btn) {
-        btn.textContent = state.syncTabletBattery ? 'Ativo' : 'Desativado';
-        btn.className = state.syncTabletBattery
-          ? 'px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-semibold shrink-0'
-          : 'px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold shrink-0';
-      }
-      if (state.syncTabletBattery) {
-        try {
-          if (!tabletBatteryObj) {
-            tabletBatteryObj = await navigator.getBattery();
-            tabletBatteryObj.addEventListener('levelchange', applyTabletBatteryReading);
-            tabletBatteryObj.addEventListener('chargingchange', applyTabletBatteryReading);
-          }
-          applyTabletBatteryReading();
-          showToast('Bateria sincronizada com o Tablet Android');
-        } catch (e) {
-          state.syncTabletBattery = false;
-          showToast('Não foi possível ler a bateria do dispositivo');
-        }
-      } else {
-        state.batteryPercent = 84;
-        state.tabletCharging = false;
-        renderBatteryUI();
-        showToast('Bateria simulada do veículo restaurada');
-      }
-    };
-
-    // =========================================================================
-    // 3C. GEOLOCALIZAÇÃO REAL + VELOCÍMETRO GPS AO VIVO (ANDROID)
+    // 3B. GEOLOCALIZAÇÃO REAL + MODO GPS REAL (TABLET ANDROID)
     // =========================================================================
     let gpsWatchId = null;
-
-    function updateRealGpsUI() {
-      const hudBtn = document.getElementById('btn-hud-gps-mode');
-      const modalBtn = document.getElementById('btn-toggle-real-gps');
-      const gpsSub = document.getElementById('gps-live-sub');
-      const driveControls = document.getElementById('drive-controls');
-
-      if (hudBtn) {
-        hudBtn.textContent = state.realGpsMode ? 'GPS REAL' : 'SIM';
-        hudBtn.className = state.realGpsMode
-          ? 'ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-emerald-500/20 text-emerald-500 border border-emerald-500/40 transition-all'
-          : 'ml-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-zinc-900/10 dark:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:bg-blue-500/20 hover:text-blue-500 transition-all';
-      }
-
-      if (modalBtn) {
-        modalBtn.textContent = state.realGpsMode ? 'Ativo' : 'Ativar';
-        modalBtn.className = state.realGpsMode
-          ? 'px-3.5 py-2 rounded-xl bg-emerald-500 text-white text-xs font-semibold transition-colors shrink-0'
-          : 'px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors shrink-0';
-      }
-
-      if (gpsSub) {
-        gpsSub.classList.toggle('hidden', !state.realGpsMode);
-      }
-
-      if (driveControls && state.realGpsMode) {
-        driveControls.classList.add('hidden');
-      } else if (driveControls && !state.realGpsMode && (state.gear === 'D' || state.gear === 'R')) {
-        driveControls.classList.remove('hidden');
-      }
-    }
-
-    function startGpsWatch() {
-      if (!('geolocation' in navigator) || gpsWatchId !== null) return;
-      try {
-        gpsWatchId = navigator.geolocation.watchPosition(
-          (watchPos) => {
-            const { longitude, latitude, speed, heading, accuracy } = watchPos.coords;
-            state.gpsLocated = true;
-            state.gpsAccuracy = typeof accuracy === 'number' ? Math.round(accuracy) : null;
-
-            if (typeof heading === 'number' && !Number.isNaN(heading)) {
-              state.gpsHeading = heading;
-            }
-
-            if (state.realGpsMode) {
-              currentCarLngLat = [longitude, latitude];
-              mapController.followGPS(currentCarLngLat, state.gpsHeading);
-
-              let kmh = 0;
-              if (typeof speed === 'number' && !Number.isNaN(speed) && speed >= 0) {
-                kmh = speed * 3.6;
-                if (kmh < 2.5) kmh = 0;
-              }
-
-              const deltaKmh = kmh - state.gpsLastSpeed;
-              state.gpsLastSpeed = kmh;
-              state.gpsTargetSpeed = kmh;
-              state.gpsPowerHint = Math.max(-0.85, Math.min(0.85, deltaKmh / 10));
-
-              if (kmh >= 5 && state.gear === 'P') {
-                setGear('D');
-              }
-
-              const gpsSub = document.getElementById('gps-live-sub');
-              if (gpsSub) {
-                const accTxt = state.gpsAccuracy !== null ? `±${state.gpsAccuracy}m` : 'OK';
-                gpsSub.textContent = `GPS Real • Precisão ${accTxt}`;
-              }
-            } else if (activeRouteCoords.length === 0) {
-              currentCarLngLat = [longitude, latitude];
-              mapController.setCarPosition(currentCarLngLat);
-            }
-          },
-          () => {},
-          { enableHighAccuracy: true, maximumAge: 1500, timeout: 15000 }
-        );
-      } catch (e) {}
-    }
-
-    window.toggleRealGpsMode = async () => {
-      state.realGpsMode = !state.realGpsMode;
-      updateRealGpsUI();
-
-      if (state.realGpsMode) {
-        state.gpsTargetSpeed = 0;
-        state.gpsLastSpeed = 0;
-        updateSpeed(0);
-        startGpsWatch();
-        locateUser(false);
-        if (!state.wakeLockEnabled) {
-          await requestWakeLock(true);
-        }
-        showToast('Modo GPS Real ativado: velocímetro e mapa ligados ao GPS do tablet');
-      } else {
-        showToast('Modo Simulador ativado');
-      }
-    };
 
     function applyUserLocation(lng, lat, sourceLabel, cityLabel = 'Localização Atual', showMsg = true) {
       currentCarLngLat = [lng, lat];
@@ -2714,7 +2424,7 @@
         const gpsBtn = document.getElementById('btn-map-gps');
         if (gpsBtn) gpsBtn.classList.remove('animate-pulse', 'text-amber-500');
         if (manualTrigger) {
-          showToast('Ative o GPS e permita localização para o aplicativo');
+          showToast('Permita o acesso à localização no navegador (HTTPS) para usar o GPS');
         }
       }
     }
@@ -2731,9 +2441,7 @@
         return;
       }
 
-      if (manualTrigger) {
-        showToast('Buscando sua localização GPS...');
-      }
+      if (manualTrigger) showToast('Buscando sua localização GPS...');
 
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
@@ -2748,17 +2456,65 @@
           } catch (e) {}
 
           applyUserLocation(longitude, latitude, `GPS conectado: ${cityLabel}`, cityLabel, true);
-          startGpsWatch();
+
+          if (gpsWatchId === null) {
+            try {
+              gpsWatchId = navigator.geolocation.watchPosition(
+                (watchPos) => {
+                  const { longitude: wLng, latitude: wLat, speed, heading } = watchPos.coords;
+                  if (activeRouteCoords.length === 0 || state.realGpsMode) {
+                    currentCarLngLat = [wLng, wLat];
+                    mapController.setCarPosition(currentCarLngLat, heading);
+                  }
+                  if (state.realGpsMode) {
+                    const kmh = speed !== null && Number.isFinite(speed) ? Math.max(0, speed * 3.6) : 0;
+                    state.gpsTargetSpeed = kmh;
+                    state.gpsHeading = heading;
+                    if (kmh > 3 && state.gear === 'P') setGear('D');
+                    else if (kmh < 1.2 && state.gear === 'D') setGear('P');
+                  }
+                },
+                () => {},
+                { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+              );
+            } catch (e) {}
+          }
         },
-        () => {
-          fallbackIPLocation(manualTrigger);
-        },
+        () => fallbackIPLocation(manualTrigger),
         { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
       );
     };
 
+    window.toggleRealGpsMode = () => {
+      state.realGpsMode = !state.realGpsMode;
+      const hudBtn = document.getElementById('btn-hud-gps-mode');
+      const modalBtn = document.getElementById('btn-toggle-real-gps');
+
+      if (hudBtn) {
+        hudBtn.textContent = state.realGpsMode ? 'GPS REAL' : 'SIM';
+        hudBtn.className = state.realGpsMode
+          ? 'ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-emerald-500/20 text-emerald-500 border border-emerald-500/40 transition-all'
+          : 'ml-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-zinc-900/10 dark:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:bg-blue-500/20 hover:text-blue-500 transition-all';
+      }
+      if (modalBtn) {
+        modalBtn.textContent = state.realGpsMode ? 'Ativo' : 'Ativar';
+        modalBtn.className = state.realGpsMode
+          ? 'px-3.5 py-2 rounded-xl bg-emerald-500 text-white text-xs font-semibold transition-colors shrink-0'
+          : 'px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors shrink-0';
+      }
+
+      if (state.realGpsMode) {
+        if (!state.wakeLockActive) toggleWakeLock(true);
+        locateUser(false);
+        showToast('Modo GPS Real ativado');
+      } else {
+        state.gpsTargetSpeed = 0;
+        showToast('Modo Simulador ativado');
+      }
+    };
+
     // =========================================================================
-    // 4. NAVEGAÇÃO OSRM REAL + BUSCA NOMINATIM + ATALHOS VERTICAIS
+    // 4. NAVEGAÇÃO OSRM + BUSCA NOMINATIM + CONTROLES V12
     // =========================================================================
     window.toggleNavDropdown = () => {
       const dd = document.getElementById('nav-dropdown');
@@ -2840,11 +2596,8 @@
     };
 
     window.recenterMap = () => {
-      if (!state.gpsLocated) {
-        locateUser(true);
-      } else {
-        mapController.recenter(currentCarLngLat);
-      }
+      if (!state.gpsLocated) locateUser(true);
+      else mapController.recenter(currentCarLngLat);
     };
 
     window.toggleMapPitch = () => {
@@ -2856,7 +2609,6 @@
         btn.classList.toggle('text-blue-500', state.mapPitch3D);
         btn.classList.toggle('text-zinc-500', !state.mapPitch3D);
       }
-      showToast(state.mapPitch3D ? 'Mapa em perspectiva 3D' : 'Mapa em visão superior 2D');
     };
 
     window.toggleMapChargers = () => {
@@ -2865,41 +2617,32 @@
       const btn = document.getElementById('btn-map-chargers');
       if (btn) {
         btn.classList.toggle('text-red-500', state.showChargers);
-        btn.classList.toggle('border-red-500/50', state.showChargers);
+        btn.classList.toggle('ring-2', state.showChargers);
+        btn.classList.toggle('ring-red-500/40', state.showChargers);
       }
-      showToast(state.showChargers ? 'Superchargers exibidos no mapa' : 'Superchargers ocultos');
+      showToast(state.showChargers ? 'Superchargers exibidos no mapa' : 'Superchargers ocultados');
     };
 
     window.toggleNavMute = () => {
       state.navMuted = !state.navMuted;
       const btn = document.getElementById('btn-map-mute');
-      const icon = document.getElementById('icon-nav-sound');
-      if (btn) btn.classList.toggle('text-red-500', state.navMuted);
-      if (icon) icon.style.opacity = state.navMuted ? '0.35' : '1';
-      showToast(state.navMuted ? 'Voz do GPS silenciada' : 'Voz do GPS ativada');
+      if (btn) btn.classList.toggle('opacity-40', state.navMuted);
+      showToast(state.navMuted ? 'Voz de navegação silenciada' : 'Voz de navegação ativada');
     };
 
-    // =========================================================================
-    // 5. CONTROLES DA INTERFACE V12, MARCHAS E CONFIGURAÇÕES DO VEÍCULO
-    // =========================================================================
-    function applyPanelLayout() {
-      const leftPanel = document.getElementById('left-panel');
-      const rightPanel = document.getElementById('right-panel');
-      if (!leftPanel || !rightPanel) return;
-
-      if (state.panelExpanded) {
-        leftPanel.classList.remove('md:w-[36%]');
-        leftPanel.classList.add('md:w-[62%]');
-        rightPanel.classList.remove('md:w-[64%]');
-        rightPanel.classList.add('md:w-[38%]');
+    window.applyPanelLayout = () => {
+      const left = document.getElementById('left-panel');
+      const right = document.getElementById('right-panel');
+      if (!left || !right) return;
+      if (window.innerWidth >= 768) {
+        left.style.width = state.panelExpanded ? '62%' : '36%';
+        right.style.width = state.panelExpanded ? '38%' : '64%';
       } else {
-        leftPanel.classList.remove('md:w-[62%]');
-        leftPanel.classList.add('md:w-[36%]');
-        rightPanel.classList.remove('md:w-[38%]');
-        rightPanel.classList.add('md:w-[64%]');
+        left.style.width = '100%';
+        right.style.width = '100%';
       }
-      setTimeout(() => mapController.resize(), 600);
-    }
+      setTimeout(() => mapController.resize(), 300);
+    };
 
     window.togglePanelExpand = () => {
       state.panelExpanded = !state.panelExpanded;
@@ -2908,7 +2651,7 @@
 
     window.setBottomCard = (idx) => {
       state.activeCard = ((idx % 3) + 3) % 3;
-      for (let i = 0; i < 3; i++) {
+      [0, 1, 2].forEach(i => {
         const slide = document.getElementById(`card-slide-${i}`);
         const dot = document.getElementById(`card-dot-${i}`);
         if (slide) slide.classList.toggle('hidden', i !== state.activeCard);
@@ -2917,48 +2660,46 @@
             ? 'w-4 h-1.5 rounded-full bg-zinc-800 dark:bg-white transition-all'
             : 'w-1.5 h-1.5 rounded-full bg-zinc-400/50 transition-all';
         }
+      });
+    };
+
+    window.cycleBottomCard = (delta) => setBottomCard(state.activeCard + delta);
+
+    window.setCarModalTab = (tabName) => {
+      const titles = {
+        controls: 'Controles',
+        driving: 'Condução',
+        charging: 'Carregamento',
+        lights: 'Luzes',
+        display: 'Ecrã & Android',
+        software: 'Software & 3D'
+      };
+      const titleEl = document.getElementById('car-modal-title');
+      if (titleEl) titleEl.textContent = titles[tabName] || 'Controles';
+
+      document.querySelectorAll('.car-tab-panel').forEach(p => p.classList.add('hidden'));
+      const activePanel = document.getElementById(`tab-panel-${tabName}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      document.querySelectorAll('.car-tab-btn').forEach(b => {
+        b.className = 'car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800/70 transition-all';
+      });
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      if (activeBtn) {
+        activeBtn.className = 'car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-left bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm transition-all';
       }
     };
 
-    window.cycleBottomCard = (delta) => {
-      setBottomCard(state.activeCard + delta);
-    };
-
-    const CAR_TAB_TITLES = {
-      controls: 'Controles',
-      driving: 'Condução',
-      charging: 'Carregamento',
-      lights: 'Luzes',
-      display: 'Ecrã & Android',
-      software: 'Software & 3D'
-    };
-
-    window.setCarModalTab = (tab) => {
-      Object.keys(CAR_TAB_TITLES).forEach((key) => {
-        const btn = document.getElementById(`tab-btn-${key}`);
-        const panel = document.getElementById(`tab-panel-${key}`);
-        const active = key === tab;
-        if (panel) panel.classList.toggle('hidden', !active);
-        if (btn) {
-          btn.className = active
-            ? 'car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-left bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm transition-all'
-            : 'car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/50 transition-all';
-        }
-      });
-      const titleEl = document.getElementById('car-modal-title');
-      if (titleEl) titleEl.textContent = CAR_TAB_TITLES[tab] || 'Controles';
-    };
-
     window.setDrivingOption = (group, value) => {
-      const options = group === 'accel' ? ['chill', 'sport'] : ['comfort', 'standard', 'sport'];
-      options.forEach((opt) => {
+      const ids = group === 'accel' ? ['chill', 'sport'] : ['comfort', 'standard', 'sport'];
+      ids.forEach(opt => {
         const btn = document.getElementById(`${group}-${opt}`);
         if (!btn) return;
         btn.className = opt === value
           ? 'py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all'
           : 'py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all';
       });
-      showToast(group === 'accel' ? `Aceleração: ${value.toUpperCase()}` : `Direção: ${value.toUpperCase()}`);
+      showToast(`Modo ${group === 'accel' ? 'de aceleração' : 'de direção'} alterado: ${value}`);
     };
 
     window.updateChargeLimit = (val) => {
@@ -2966,20 +2707,140 @@
       if (el) el.textContent = `${val}%`;
     };
 
-    window.toggleDefrost = (side) => {
-      if (side === 'front') {
+    window.toggleDefrost = (which) => {
+      if (which === 'front') {
         state.defrostFront = !state.defrostFront;
-        const btn = document.getElementById('btn-defrost-front');
-        if (btn) btn.classList.toggle('text-amber-500', state.defrostFront);
+        document.getElementById('btn-defrost-front')?.classList.toggle('text-amber-500', state.defrostFront);
         showToast(state.defrostFront ? 'Desembaçador dianteiro ligado' : 'Desembaçador dianteiro desligado');
       } else {
         state.defrostRear = !state.defrostRear;
-        const btn = document.getElementById('btn-defrost-rear');
-        if (btn) btn.classList.toggle('text-amber-500', state.defrostRear);
+        document.getElementById('btn-defrost-rear')?.classList.toggle('text-amber-500', state.defrostRear);
         showToast(state.defrostRear ? 'Desembaçador traseiro ligado' : 'Desembaçador traseiro desligado');
       }
     };
 
+    // =========================================================================
+    // 5. ANDROID: TELA CHEIA, WAKE LOCK, MODO TÉRMICO, BATERIA REAL E APPS
+    // =========================================================================
+    let wakeLockSentinel = null;
+
+    window.toggleFullscreenMode = async () => {
+      const bridge = nativeBridge();
+      if (bridge && bridge.refreshFullscreen) {
+        bridge.refreshFullscreen();
+        showToast('Modo tela cheia nativo ativo');
+        return;
+      }
+
+      if (!document.fullscreenElement) {
+        try {
+          await document.documentElement.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape').catch(() => {});
+          }
+          if (!state.wakeLockActive) toggleWakeLock(true);
+          showToast('Modo Tela Cheia ativado');
+        } catch (e) {
+          showToast('Use o menu do navegador para Tela Cheia');
+        }
+      } else {
+        await document.exitFullscreen().catch(() => {});
+      }
+    };
+
+    window.toggleWakeLock = async (silent = false) => {
+      const btn = document.getElementById('btn-wakelock');
+      const bridge = nativeBridge();
+
+      if (state.wakeLockActive) {
+        state.wakeLockActive = false;
+        if (bridge && bridge.keepScreenOn) bridge.keepScreenOn(false);
+        if (wakeLockSentinel) {
+          await wakeLockSentinel.release().catch(() => {});
+          wakeLockSentinel = null;
+        }
+        if (btn) {
+          btn.textContent = 'Ativar';
+          btn.className = 'px-3.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors';
+        }
+        if (!silent) showToast('Wake Lock desativado');
+        return;
+      }
+
+      state.wakeLockActive = true;
+      if (bridge && bridge.keepScreenOn) bridge.keepScreenOn(true);
+      if ('wakeLock' in navigator) {
+        try { wakeLockSentinel = await navigator.wakeLock.request('screen'); } catch (e) {}
+      }
+      if (btn) {
+        btn.textContent = 'Ativo';
+        btn.className = 'px-3.5 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-semibold transition-colors';
+      }
+      if (!silent) showToast('Tela sempre acesa ativada');
+    };
+
+    window.toggleEcoMode = () => {
+      state.ecoMode30fps = !state.ecoMode30fps;
+      renderer.setPixelRatio(state.ecoMode30fps ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      const btn = document.getElementById('btn-eco-fps');
+      if (btn) {
+        btn.textContent = state.ecoMode30fps ? 'On (30 FPS)' : 'Off (60 FPS)';
+        btn.className = state.ecoMode30fps
+          ? 'px-3.5 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-semibold transition-colors'
+          : 'px-3.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors';
+      }
+      showToast(state.ecoMode30fps ? 'Modo térmico 30 FPS ativado' : 'Modo 60 FPS restaurado');
+    };
+
+    window.toggleTabletBatterySync = async () => {
+      state.syncTabletBattery = !state.syncTabletBattery;
+      const btn = document.getElementById('btn-tablet-bat');
+      const status = document.getElementById('tablet-bat-status');
+      if (btn) {
+        btn.textContent = state.syncTabletBattery ? 'Ativo' : 'Ativar';
+        btn.className = state.syncTabletBattery
+          ? 'px-3.5 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-semibold transition-colors'
+          : 'px-3.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold transition-colors';
+      }
+      if (state.syncTabletBattery && 'getBattery' in navigator) {
+        try {
+          const bat = await navigator.getBattery();
+          const applyBat = () => {
+            if (!state.syncTabletBattery) return;
+            const pct = Math.round(bat.level * 100);
+            state.batteryPercent = pct;
+            document.getElementById('battery-fill').style.width = `${pct}%`;
+            document.getElementById('charging-modal-bar').style.width = `${pct}%`;
+            document.getElementById('battery-text').textContent = state.showBatteryKm ? `${state.batteryKm} km` : `${pct}%`;
+            document.getElementById('charging-modal-bat').innerHTML = `${pct}% <span class="text-sm text-zinc-400">• ${bat.charging ? 'Carregando USB' : 'Tablet'}</span>`;
+            if (status) status.textContent = `Tablet: ${pct}% • ${bat.charging ? 'Conectado ao carregador' : 'Usando bateria'}`;
+          };
+          applyBat();
+          bat.addEventListener('levelchange', applyBat);
+          bat.addEventListener('chargingchange', applyBat);
+          showToast('Bateria real do tablet conectada');
+        } catch (e) {
+          showToast('Leitura de bateria indisponível neste navegador');
+        }
+      }
+    };
+
+    window.launchAndroidApp = (pkg, label) => {
+      const bridge = nativeBridge();
+      if (bridge && bridge.openApp) {
+        const ok = bridge.openApp(pkg);
+        if (ok) {
+          closeAllModals();
+          return;
+        }
+      }
+      closeAllModals();
+      showToast(`Abrindo ${label}...`);
+    };
+
+    // =========================================================================
+    // 5B. CONTROLES DO VEÍCULO E MARCHAS
+    // =========================================================================
     window.setGear = (gear) => {
       state.gear = gear;
 
@@ -3007,25 +2868,21 @@
         if (state.trunkOpen) toggleTrunk(true);
         if (state.chargePortOpen) toggleChargePort(true);
 
+        driveControls.classList.toggle('hidden', state.realGpsMode);
         if (!state.realGpsMode) {
-          driveControls.classList.remove('hidden');
           document.getElementById('speed-slider').value = 48;
           updateSpeed(48);
-        } else {
-          driveControls.classList.add('hidden');
         }
         cameraLerpTarget.copy(DRIVE_CAM_POS);
         shouldLerpCamera = true;
-        trafficGroup.visible = true;
+        trafficGroup.visible = !state.aiCamActive;
         state.panelExpanded = false;
         applyPanelLayout();
       } else if (gear === 'R') {
+        driveControls.classList.toggle('hidden', state.realGpsMode);
         if (!state.realGpsMode) {
-          driveControls.classList.remove('hidden');
           document.getElementById('speed-slider').value = 10;
           updateSpeed(10);
-        } else {
-          driveControls.classList.add('hidden');
         }
         trafficGroup.visible = false;
         state.panelExpanded = false;
@@ -3033,7 +2890,7 @@
         openModal('modal-cameras');
       } else {
         driveControls.classList.add('hidden');
-        if (!state.realGpsMode) updateSpeed(0);
+        updateSpeed(0);
         trafficGroup.visible = false;
       }
 
@@ -3041,10 +2898,11 @@
     };
 
     window.updateSpeed = (val) => {
-      state.speed = Math.max(0, Number(val) || 0);
-      const displaySpeed = Math.round(state.speed);
-      document.getElementById('speed-value').textContent = displaySpeed;
-      document.getElementById('speed-slider').value = displaySpeed;
+      const numeric = Number(val);
+      state.speed = Number.isFinite(numeric) ? Math.max(0, Math.min(140, numeric)) : 0;
+      const rounded = Math.round(state.speed);
+      document.getElementById('speed-value').textContent = rounded;
+      document.getElementById('speed-slider').value = rounded;
     };
 
     window.startAccelerating = () => { state.accelerating = true; };
@@ -3053,9 +2911,7 @@
     window.stopBraking = () => { state.braking = false; };
 
     window.addEventListener('keydown', (e) => {
-      if (state.realGpsMode) return;
       if (state.gear !== 'D' && state.gear !== 'R') return;
-      if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
       if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') state.accelerating = true;
       if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') state.braking = true;
     });
@@ -3125,7 +2981,9 @@
 
     window.toggleBatteryUnit = () => {
       state.showBatteryKm = !state.showBatteryKm;
-      renderBatteryUI();
+      document.getElementById('battery-text').textContent = state.showBatteryKm
+        ? `${state.batteryKm} km`
+        : `${state.batteryPercent}%`;
     };
 
     window.setHeadlights = (mode) => {
@@ -3198,92 +3056,20 @@
     };
 
     window.setBrightness = (val) => {
-      const pct = Math.max(15, Math.min(100, Number(val) || 100));
+      const pct = Number(val);
       document.getElementById('brightness-val').textContent = `${pct}%`;
-
-      if (nativeAndroid && typeof nativeAndroid.setBrightness === 'function') {
-        try {
-          nativeAndroid.setBrightness(pct / 100);
-          document.getElementById('brightness-overlay').style.opacity = '0';
-          return;
-        } catch (e) {}
+      const bridge = nativeBridge();
+      if (bridge && bridge.setBrightness) {
+        bridge.setBrightness(pct / 100);
+        document.getElementById('brightness-overlay').style.opacity = '0';
+      } else {
+        document.getElementById('brightness-overlay').style.opacity = ((100 - pct) / 100).toFixed(2);
       }
-
-      const dim = Math.min(0.65, (100 - pct) / 100);
-      document.getElementById('brightness-overlay').style.opacity = dim.toFixed(2);
     };
 
     // =========================================================================
-    // 6. CLIMATIZAÇÃO, VOLUME REAL ANDROID E MÍDIA + SPOTIFY EMBED
+    // 6. CLIMATIZAÇÃO, VOLUME E MÍDIA / SPOTIFY EMBED
     // =========================================================================
-    const DEFAULT_SPOTIFY_EMBED = 'https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M?utm_source=generator&theme=0';
-
-    function parseSpotifyEmbedUrl(raw) {
-      if (!raw) return null;
-      const match = raw.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|episode|show)\/([a-zA-Z0-9]+)/i);
-      if (!match) return null;
-      const [, type, id] = match;
-      return `https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=${state.darkMode ? '0' : '1'}`;
-    }
-
-    function applySpotifyEmbedUI() {
-      const simpleView = document.getElementById('media-simple-view');
-      const spotifyView = document.getElementById('media-spotify-view');
-      const toggleBtn = document.getElementById('btn-toggle-spotify-embed');
-      const iframe = document.getElementById('spotify-embed-iframe');
-
-      if (simpleView) simpleView.classList.toggle('hidden', state.spotifyEmbed);
-      if (spotifyView) spotifyView.classList.toggle('hidden', !state.spotifyEmbed);
-      if (toggleBtn) {
-        toggleBtn.textContent = state.spotifyEmbed ? 'Simples' : 'Spotify';
-        toggleBtn.className = state.spotifyEmbed
-          ? 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500 text-white font-semibold transition-colors'
-          : 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-semibold hover:bg-emerald-500/25 transition-colors';
-      }
-
-      if (iframe && state.spotifyEmbed) {
-        const savedUrl = localStorage.getItem('tesla_spotify_url') || DEFAULT_SPOTIFY_EMBED;
-        if (iframe.getAttribute('src') !== savedUrl) {
-          iframe.setAttribute('src', savedUrl);
-        }
-      }
-    }
-
-    window.toggleSpotifyEmbed = () => {
-      state.spotifyEmbed = !state.spotifyEmbed;
-      localStorage.setItem('tesla_spotify_embed', state.spotifyEmbed ? '1' : '0');
-      setBottomCard(0);
-      applySpotifyEmbedUI();
-      showToast(state.spotifyEmbed ? 'Player oficial do Spotify ativado' : 'Player simples restaurado');
-    };
-
-    window.toggleSpotifyUrlForm = () => {
-      const form = document.getElementById('spotify-url-form');
-      const input = document.getElementById('spotify-url-input');
-      if (!form) return;
-      form.classList.toggle('hidden');
-      if (!form.classList.contains('hidden') && input) {
-        setTimeout(() => input.focus(), 50);
-      }
-    };
-
-    window.applySpotifyLink = (event) => {
-      event.preventDefault();
-      const input = document.getElementById('spotify-url-input');
-      const raw = input ? input.value.trim() : '';
-      const embedUrl = parseSpotifyEmbedUrl(raw);
-      if (!embedUrl) {
-        showToast('Cole um link válido do Spotify (playlist, álbum ou música)');
-        return;
-      }
-      localStorage.setItem('tesla_spotify_url', embedUrl);
-      const iframe = document.getElementById('spotify-embed-iframe');
-      if (iframe) iframe.setAttribute('src', embedUrl);
-      document.getElementById('spotify-url-form').classList.add('hidden');
-      if (input) input.value = '';
-      showToast('Playlist do Spotify salva e carregada!');
-    };
-
     window.changeTemp = (side, delta) => {
       if (side === 'driver') {
         state.tempDriver = Math.min(28, Math.max(16, +(state.tempDriver + delta).toFixed(1)));
@@ -3311,24 +3097,18 @@
         : 'hidden md:inline-flex px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-200 dark:bg-zinc-800 text-zinc-500 transition-colors';
     };
 
-    function syncNativeVolume(volPercent) {
-      if (nativeAndroid && typeof nativeAndroid.setVolume === 'function') {
-        try {
-          nativeAndroid.setVolume(Math.round(volPercent));
-        } catch (e) {}
-      }
-    }
-
     window.changeVolume = (delta) => {
       state.muted = false;
       state.volume = Math.min(100, Math.max(0, state.volume + delta));
-      syncNativeVolume(state.volume);
+      const bridge = nativeBridge();
+      if (bridge && bridge.setVolume) bridge.setVolume(state.volume);
       updateVolumeUI();
     };
 
     window.toggleMute = () => {
       state.muted = !state.muted;
-      syncNativeVolume(state.muted ? 0 : state.volume);
+      const bridge = nativeBridge();
+      if (bridge && bridge.setVolume) bridge.setVolume(state.muted ? 0 : state.volume);
       updateVolumeUI();
     };
 
@@ -3355,8 +3135,8 @@
 
     function renderTrack() {
       const t = playlist[currentTrack];
-      document.getElementById('media-title').textContent = isNativeAPK ? 'Áudio do Tablet Android' : t.title;
-      document.getElementById('media-artist').textContent = isNativeAPK ? 'Spotify / Mídia em 2º plano' : t.artist;
+      document.getElementById('media-title').textContent = t.title;
+      document.getElementById('media-artist').textContent = t.artist;
       document.getElementById('media-time-total').textContent = formatTime(t.duration);
       document.getElementById('media-cover').className = `w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br ${t.grad} flex items-center justify-center text-white shadow-inner shrink-0`;
       updateMediaProgress();
@@ -3369,51 +3149,75 @@
     }
 
     window.togglePlay = () => {
-      if (nativeAndroid && typeof nativeAndroid.mediaControl === 'function') {
-        try { nativeAndroid.mediaControl('play_pause'); } catch (e) {}
-      }
+      const bridge = nativeBridge();
+      if (bridge && bridge.mediaControl) bridge.mediaControl('play_pause');
       window.isPlaying = !window.isPlaying;
       document.getElementById('icon-play').classList.toggle('hidden', window.isPlaying);
       document.getElementById('icon-pause').classList.toggle('hidden', !window.isPlaying);
     };
 
     window.nextTrack = () => {
-      if (nativeAndroid && typeof nativeAndroid.mediaControl === 'function') {
-        try { nativeAndroid.mediaControl('next'); } catch (e) {}
-      }
+      const bridge = nativeBridge();
+      if (bridge && bridge.mediaControl) bridge.mediaControl('next');
       currentTrack = (currentTrack + 1) % playlist.length;
       trackSeconds = 0;
       renderTrack();
     };
 
     window.prevTrack = () => {
-      if (nativeAndroid && typeof nativeAndroid.mediaControl === 'function') {
-        try { nativeAndroid.mediaControl('prev'); } catch (e) {}
-      }
+      const bridge = nativeBridge();
+      if (bridge && bridge.mediaControl) bridge.mediaControl('prev');
       currentTrack = (currentTrack - 1 + playlist.length) % playlist.length;
       trackSeconds = 0;
       renderTrack();
     };
 
     setInterval(() => {
-      if (window.isPlaying && !state.spotifyEmbed) {
+      if (window.isPlaying && !state.spotifyEmbedMode) {
         trackSeconds++;
         if (trackSeconds >= playlist[currentTrack].duration) nextTrack();
         else updateMediaProgress();
       }
     }, 1000);
 
+    // Spotify Embed
+    const SPOTIFY_STORAGE_KEY = 'tesla_spotify_embed_url';
+    function toSpotifyEmbedUrl(input) {
+      const trimmed = (input || '').trim();
+      const match = trimmed.match(/open\.spotify\.com\/(embed\/)?(playlist|album|track|artist)\/([a-zA-Z0-9]+)/);
+      if (!match) return null;
+      return `https://open.spotify.com/embed/${match[2]}/${match[3]}?utm_source=generator&theme=0`;
+    }
+
+    window.toggleSpotifyMode = () => {
+      state.spotifyEmbedMode = !state.spotifyEmbedMode;
+      document.getElementById('media-local-player').classList.toggle('hidden', state.spotifyEmbedMode);
+      document.getElementById('media-spotify-player').classList.toggle('hidden', !state.spotifyEmbedMode);
+      const btn = document.getElementById('btn-spotify-toggle');
+      if (btn) btn.textContent = state.spotifyEmbedMode ? 'Player Local' : 'Spotify';
+    };
+
+    window.changeSpotifyLink = () => {
+      const url = prompt('Cole o link de uma playlist, álbum ou música do Spotify:');
+      if (!url) return;
+      const embedUrl = toSpotifyEmbedUrl(url);
+      if (!embedUrl) {
+        showToast('Link inválido. Use um link de open.spotify.com');
+        return;
+      }
+      document.getElementById('spotify-iframe').src = embedUrl;
+      localStorage.setItem(SPOTIFY_STORAGE_KEY, embedUrl);
+      showToast('Playlist do Spotify salva!');
+    };
+
     // =========================================================================
-    // 7. TEMA ESCURO/CLARO SINCRONIZADO (UI + THREE.JS FOG + MAPLIBRE 3D)
+    // 7. TEMA ESCURO/CLARO, RELÓGIO, MODAIS E TOAST
     // =========================================================================
     window.toggleTheme = () => {
       state.darkMode = !state.darkMode;
       document.documentElement.classList.toggle('dark', state.darkMode);
       document.getElementById('icon-sun').classList.toggle('hidden', !state.darkMode);
       document.getElementById('icon-moon').classList.toggle('hidden', state.darkMode);
-
-      const themeMeta = document.querySelector('meta[name="theme-color"]');
-      if (themeMeta) themeMeta.setAttribute('content', state.darkMode ? '#090a0d' : '#eef1f5');
 
       const lightBtn = document.getElementById('theme-btn-light');
       const darkBtn = document.getElementById('theme-btn-dark');
@@ -3458,7 +3262,7 @@
     window.showToast = (message) => {
       const toastBox = document.getElementById('toast-container');
       const toast = document.createElement('div');
-      toast.className = 'glass-panel bg-zinc-900/90 dark:bg-white/95 text-white dark:text-zinc-900 text-xs font-medium px-4 py-2 rounded-full shadow-xl transition-all duration-300 opacity-0 -translate-y-2 text-center';
+      toast.className = 'glass-panel bg-zinc-900/90 dark:bg-white/95 text-white dark:text-zinc-900 text-xs font-medium px-4 py-2 rounded-full shadow-xl transition-all duration-300 opacity-0 -translate-y-2';
       toast.textContent = message;
       toastBox.appendChild(toast);
 
@@ -3466,11 +3270,11 @@
       setTimeout(() => {
         toast.classList.add('opacity-0', '-translate-y-2');
         setTimeout(() => toast.remove(), 300);
-      }, 2400);
+      }, 2200);
     };
 
     // =========================================================================
-    // 8. LOOP DE ANIMAÇÃO (60 FPS OU 30 FPS NO MODO TÉRMICO ANDROID)
+    // 8. LOOP DE ANIMAÇÃO (60 FPS OU 30 FPS ECO)
     // =========================================================================
     let lastTime = performance.now();
 
@@ -3480,35 +3284,27 @@
 
     function animate(now) {
       requestAnimationFrame(animate);
-      const elapsedMs = now - lastTime;
-
-      if (state.thermalMode && elapsedMs < 32) {
-        return;
-      }
-
-      const dt = Math.min(elapsedMs / 1000, 0.05);
+      const elapsed = now - lastTime;
+      if (state.ecoMode30fps && elapsed < 32) return;
+      const dt = Math.min(elapsed / 1000, 0.05);
       lastTime = now;
 
       let targetPower = 0;
-
       if (state.realGpsMode) {
-        const smoothed = state.speed + (state.gpsTargetSpeed - state.speed) * Math.min(1, 5 * dt);
-        updateSpeed(smoothed < 0.4 && state.gpsTargetSpeed === 0 ? 0 : smoothed);
-        state.gpsPowerHint *= Math.max(0, 1 - 2.2 * dt);
-        targetPower = state.gpsPowerHint !== 0
-          ? state.gpsPowerHint
-          : Math.min(0.35, (state.speed / 140) * 0.35);
-      } else {
-        if (state.accelerating && (state.gear === 'D' || state.gear === 'R')) {
-          const maxS = state.gear === 'R' ? 25 : 140;
-          updateSpeed(Math.min(maxS, state.speed + 45 * dt));
-          targetPower = 0.85;
-        } else if (state.braking) {
-          updateSpeed(Math.max(0, state.speed - 75 * dt));
-          targetPower = state.speed > 0 ? -0.82 : 0;
-        } else if (state.gear === 'D' && state.speed > 2) {
-          targetPower = Math.min(0.42, (state.speed / 140) * 0.42);
+        const diff = state.gpsTargetSpeed - state.speed;
+        if (Math.abs(diff) > 0.2) {
+          updateSpeed(state.speed + diff * 3.5 * dt);
+          targetPower = Math.max(-0.8, Math.min(0.8, diff / 30));
         }
+      } else if (state.accelerating && (state.gear === 'D' || state.gear === 'R')) {
+        const maxS = state.gear === 'R' ? 25 : 140;
+        updateSpeed(Math.min(maxS, state.speed + 45 * dt));
+        targetPower = 0.85;
+      } else if (state.braking) {
+        updateSpeed(Math.max(0, state.speed - 75 * dt));
+        targetPower = state.speed > 0 ? -0.82 : 0;
+      } else if (state.gear === 'D' && state.speed > 2) {
+        targetPower = Math.min(0.42, (state.speed / 140) * 0.42);
       }
 
       state.powerLevel += (targetPower - state.powerLevel) * 7 * dt;
@@ -3524,6 +3320,7 @@
         }
       }
 
+      // Animações articuladas (modelo padrão e Tesla Model 3 .GLB)
       const targetFrunkRot = state.frunkOpen ? -0.62 : 0;
       frunkPivot.rotation.x += (targetFrunkRot - frunkPivot.rotation.x) * 8 * dt;
       if (customParts.frunk) {
@@ -3547,16 +3344,16 @@
       leftMirrorPivot.rotation.y += (targetMirrorRot - leftMirrorPivot.rotation.y) * 10 * dt;
       rightMirrorPivot.rotation.y += (-targetMirrorRot - rightMirrorPivot.rotation.y) * 10 * dt;
 
+      // Rotação das rodas, pista infinita e tráfego
       const directionSign = state.gear === 'R' ? -1 : 1;
       const linearMetersPerSec = (state.speed / 3.6) * directionSign;
 
       if (Math.abs(linearMetersPerSec) > 0.05) {
         const wheelAngularVel = linearMetersPerSec / 0.34;
         wheels.forEach(w => { w.rotation.x += wheelAngularVel * dt; });
-        customParts.wheels.forEach((pivot) => {
-          const axis = pivot.userData.axleAxis || 'x';
-          const radius = pivot.userData.radius || 0.34;
-          pivot.rotation[axis] += (linearMetersPerSec / radius) * dt;
+        customParts.wheels.forEach(w => {
+          const r = w.userData.radius || 0.34;
+          w.rotation.x += (linearMetersPerSec / r) * dt;
         });
 
         dashes.forEach(d => {
@@ -3617,35 +3414,28 @@
     });
     resizeObserver.observe(document.body);
 
-    function initNativeBridge() {
-      if (!isNativeAPK) return;
-      const badge = document.getElementById('runtime-mode-badge');
-      const desc = document.getElementById('runtime-mode-desc');
-      const brightLabel = document.getElementById('brightness-label');
-      if (badge) badge.textContent = 'APK Nativo';
-      if (desc) desc.textContent = 'Capacitor Android • Brilho, Volume e Mídia reais ativos';
-      if (brightLabel) brightLabel.textContent = 'Brilho Real do Tablet';
-
-      try {
-        if (typeof nativeAndroid.getVolume === 'function') {
-          state.volume = nativeAndroid.getVolume();
-        }
-      } catch (e) {}
-    }
-
     function initApp() {
-      initNativeBridge();
+      const savedSpotify = localStorage.getItem(SPOTIFY_STORAGE_KEY);
+      if (savedSpotify) {
+        const iframe = document.getElementById('spotify-iframe');
+        if (iframe) iframe.src = savedSpotify;
+      }
+
+      const bridge = nativeBridge();
+      if (bridge) {
+        const badge = document.getElementById('runtime-badge');
+        if (badge) badge.textContent = 'APK Nativo';
+        if (bridge.getVolume) {
+          state.volume = bridge.getVolume();
+          updateVolumeUI();
+        }
+      }
+
       setCarModalTab('controls');
       setBottomCard(0);
       setGear('P');
       setHeadlights('auto');
-      updateVolumeUI();
-      updateRealGpsUI();
-      updateFullscreenUI();
-      updateWakeLockUI();
-      renderBatteryUI();
       renderTrack();
-      applySpotifyEmbedUI();
       updateClock();
       setInterval(updateClock, 10000);
       autoLoadTesla();
