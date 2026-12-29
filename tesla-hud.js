@@ -6,7 +6,59 @@
   const egoCar = document.getElementById('t-ego-car');
   const stage = document.getElementById('t-stage');
   const apBadge = document.getElementById('t-autopilot-status');
+  const shell = document.getElementById('tesla-shell');
+  const genBtn = document.getElementById('t-gen-toggle');
 
+  // Alternar modo Highland / Pré-Highland
+  shell.setAttribute('data-gen', 'highland');
+  genBtn.addEventListener('click', () => {
+    const isPre = shell.getAttribute('data-gen') === 'pre-highland';
+    shell.setAttribute('data-gen', isPre ? 'highland' : 'pre-highland');
+    genBtn.textContent = isPre ? 'HIGHLAND' : 'PRÉ-HIGHLAND';
+  });
+
+  // Atualiza animação das faixas conforme velocidade e marcha
+  function updateRoadAnimation(speed) {
+    if (speed > 0 && (currentGear === 'D' || currentGear === 'R')) {
+      const duration = Math.max(0.18, 2.2 - speed * 0.015);
+      stage.style.setProperty('--road-duration', `${duration.toFixed(2)}s`);
+      stage.classList.add('moving');
+      stage.classList.toggle('reverse', currentGear === 'R');
+    } else {
+      stage.classList.remove('moving', 'reverse');
+    }
+  }
+
+  // Seletor de marcha (P, R, N, D) atualizado
+  document.querySelectorAll('.t-gear').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.t-gear').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentGear = btn.dataset.gear;
+      updateRoadAnimation(Number(sliderEl.value));
+    });
+  });
+
+  // Simulador de velocidade atualizado
+  sliderEl.addEventListener('input', (e) => {
+    const speed = Number(e.target.value);
+    speedEl.textContent = speed;
+    if (speed > 0 && currentGear === 'P') {
+      currentGear = 'D';
+      document.querySelectorAll('.t-gear').forEach((b) => b.classList.remove('active'));
+      document.querySelector('[data-gear="D"]').classList.add('active');
+    }
+    updateRoadAnimation(speed);
+  });
+
+  // Hook pronto para futura integração com Three.js (.glb / .gltf)
+  window.initTeslaThreeScene = function initTeslaThreeScene(modelUrl) {
+    const canvas = document.getElementById('t-three-canvas');
+    if (!canvas) return;
+    console.info('[Tesla HUD] Canvas Three.js pronto. Modelo alvo:', modelUrl);
+    // Quando importar Three.js + GLTFLoader, instancie WebGLRenderer({ canvas, alpha: true }) aqui.
+  };
+let currentGear = 'P';
   let climateTemp = 21.5;
   let volume = 60;
   let isPlaying = true;
