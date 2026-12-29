@@ -1,0 +1,587 @@
+/* Variáveis Adaptativas (Dark padrão / Light opcional) */
+:root,
+:root[data-theme="dark"] {
+  --t-bg: #0c0e12;
+  --t-pane-left: #111419;
+  --t-map-bg: #161a21;
+  --t-card: rgba(20, 24, 31, 0.72);
+  --t-border: rgba(255, 255, 255, 0.08);
+  --t-text: #f3f5f9;
+  --t-muted: #8a94a6;
+  --t-accent: #3b82f6;
+  --t-ok: #22c55e;
+  --t-warn: #f59e0b;
+  --t-road-line: rgba(255, 255, 255, 0.28);
+  --t-car-surface: #252b36;
+  --t-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="light"] {
+  --t-bg: #eef1f5;
+  --t-pane-left: #f7f9fc;
+  --t-map-bg: #e2e8f0;
+  --t-card: rgba(255, 255, 255, 0.8);
+  --t-border: rgba(15, 23, 42, 0.08);
+  --t-text: #0f172a;
+  --t-muted: #475569;
+  --t-accent: #2563eb;
+  --t-ok: #16a34a;
+  --t-warn: #d97706;
+  --t-road-line: rgba(15, 23, 42, 0.22);
+  --t-car-surface: #cbd5e1;
+  --t-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #050608;
+  color: var(--t-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 16px;
+}
+
+/* Moldura Cockpit 16:9 / Responsiva */
+.tesla-shell {
+  width: 100%;
+  max-width: 1360px;
+  aspect-ratio: 16 / 9;
+  min-height: 620px;
+  background: var(--t-bg);
+  border: 1px solid var(--t-border);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--t-shadow);
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+/* Barra Superior */
+.t-topbar {
+  height: 40px;
+  padding: 0 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--t-border);
+  font-size: 13px;
+  color: var(--t-muted);
+}
+
+.t-status-left,
+.t-status-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.t-time {
+  color: var(--t-text);
+  font-weight: 500;
+}
+
+.t-badge {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--t-border);
+}
+
+.t-badge.active {
+  color: var(--t-accent);
+  border-color: var(--t-accent);
+  background: rgba(59, 130, 246, 0.14);
+}
+
+/* Layout Dividido */
+.t-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  min-height: 0;
+}
+
+/* Painel Esquerdo */
+.t-left-pane {
+  background: var(--t-pane-left);
+  border-right: 1px solid var(--t-border);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.t-telemetry-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.t-speed-block {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.t-speed-value {
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-speed-unit {
+  font-size: 13px;
+  color: var(--t-muted);
+}
+
+/* Seletor de Marcha */
+.t-gear-strip {
+  display: flex;
+  gap: 10px;
+}
+
+.t-gear {
+  background: transparent;
+  border: none;
+  color: var(--t-muted);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.t-gear.active {
+  color: var(--t-text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Bateria */
+.t-battery-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--t-muted);
+}
+
+.t-battery-pill {
+  flex: 1;
+  max-width: 110px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--t-border);
+  overflow: hidden;
+  padding: 1px;
+}
+
+.t-battery-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--t-ok);
+  transition: width 0.3s ease;
+}
+
+/* Alertas de Assistência */
+.t-assist-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.t-assist-pill {
+  font-size: 11px;
+  color: var(--t-muted);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--t-border);
+}
+
+.t-assist-pill.on {
+  color: var(--t-accent);
+  border-color: rgba(59, 130, 246, 0.45);
+}
+
+.t-assist-pill.warn {
+  color: var(--t-warn);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+/* Visualização 3D em Perspectiva */
+.t-stage {
+  flex: 1;
+  position: relative;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.08), transparent 65%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 14px;
+}
+
+.t-road-perspective {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 420px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.t-lane {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: 130%;
+  background: linear-gradient(to top, var(--t-road-line), transparent);
+  transform-origin: bottom center;
+  transition: background 0.25s ease;
+}
+
+.t-lane-left {
+  left: 22%;
+  transform: rotate(16deg);
+}
+
+.t-lane-right {
+  right: 22%;
+  transform: rotate(-16deg);
+}
+
+.t-stage.ap-on .t-lane {
+  background: linear-gradient(to top, var(--t-accent), transparent);
+}
+
+/* Veículo Principal */
+.t-ego-car {
+  position: relative;
+  width: 84px;
+  height: 158px;
+  margin-bottom: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.t-car-body {
+  position: relative;
+  width: 72px;
+  height: 142px;
+  border-radius: 26px 26px 18px 18px;
+  background: var(--t-car-surface);
+  border: 1px solid var(--t-border);
+  box-shadow: 0 18px 26px rgba(0, 0, 0, 0.35);
+}
+
+.t-car-roof {
+  position: absolute;
+  inset: 28px 11px 22px 11px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.t-door-indicator {
+  position: absolute;
+  top: 46px;
+  width: 14px;
+  height: 36px;
+  border-radius: 4px;
+  background: var(--t-warn);
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.t-door-fl { left: -8px; transform-origin: right center; }
+.t-door-fr { right: -8px; transform-origin: left center; }
+
+.t-ego-car.doors-open .t-door-indicator {
+  opacity: 1;
+}
+.t-ego-car.doors-open .t-door-fl { transform: rotate(-28deg); }
+.t-ego-car.doors-open .t-door-fr { transform: rotate(28deg); }
+
+.t-headlight,
+.t-taillight {
+  position: absolute;
+  width: 16px;
+  height: 4px;
+  border-radius: 999px;
+  opacity: 0.2;
+  transition: opacity 0.25s ease, box-shadow 0.25s ease;
+}
+
+.t-headlight { top: 6px; background: #fff; }
+.t-hl-left { left: 10px; }
+.t-hl-right { right: 10px; }
+
+.t-taillight { bottom: 6px; background: #ef4444; }
+.t-tl-left { left: 10px; }
+.t-tl-right { right: 10px; }
+
+.t-ego-car.lights-on .t-headlight {
+  opacity: 1;
+  box-shadow: 0 -10px 22px rgba(255, 255, 255, 0.75);
+}
+
+.t-ego-car.lights-on .t-taillight {
+  opacity: 1;
+  box-shadow: 0 6px 14px rgba(239, 68, 68, 0.7);
+}
+
+/* Entidades Próximas */
+.t-car-ahead {
+  position: absolute;
+  top: 24%;
+  width: 34px;
+  height: 54px;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.3);
+  border: 1px solid var(--t-border);
+}
+
+.t-cyclist {
+  position: absolute;
+  top: 44%;
+  right: 16%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid var(--t-warn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.t-entity-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--t-warn);
+}
+
+/* Botões sobre o Palco 3D */
+.t-stage-actions {
+  position: absolute;
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.t-chip-btn {
+  background: var(--t-card);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--t-border);
+  color: var(--t-text);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.t-chip-btn.active {
+  border-color: var(--t-accent);
+  background: rgba(59, 130, 246, 0.2);
+}
+
+.t-sim-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--t-muted);
+}
+
+.t-sim-bar input[type="range"] {
+  flex: 1;
+  accent-color: var(--t-accent);
+}
+
+/* Painel Direito (Mapa) */
+.t-right-pane {
+  position: relative;
+  background: var(--t-map-bg);
+}
+
+.t-map-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.t-map-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--t-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--t-border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.5;
+}
+
+.t-route-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Cartões Translúcidos */
+.t-float-card {
+  position: absolute;
+  background: var(--t-card);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--t-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: var(--t-shadow);
+}
+
+.t-nav-card {
+  top: 18px;
+  left: 18px;
+  min-width: 240px;
+}
+
+.t-nav-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.t-nav-arrow {
+  font-size: 24px;
+  color: var(--t-accent);
+}
+
+.t-nav-step p {
+  font-size: 13px;
+  color: var(--t-muted);
+}
+
+.t-nav-meta {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--t-muted);
+}
+
+.t-media-card {
+  bottom: 18px;
+  left: 18px;
+  right: 18px;
+  max-width: 340px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.t-media-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.t-media-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.t-media-artist {
+  font-size: 12px;
+  color: var(--t-muted);
+}
+
+.t-media-controls {
+  display: flex;
+  gap: 6px;
+}
+
+/* Dock Inferior */
+.t-dock {
+  height: 58px;
+  padding: 0 20px;
+  border-top: 1px solid var(--t-border);
+  background: var(--t-bg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.t-dock-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.t-dock-btn,
+.t-icon-btn {
+  background: transparent;
+  border: none;
+  color: var(--t-text);
+  font-size: 18px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.t-dock-btn:hover,
+.t-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.t-climate-value,
+.t-vol-label {
+  font-size: 15px;
+  font-weight: 500;
+  min-width: 48px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Responsividade */
+@media (max-width: 900px) {
+  .tesla-shell {
+    aspect-ratio: auto;
+    min-height: 100vh;
+    border-radius: 0;
+  }
+
+  .t-main {
+    grid-template-columns: 1fr;
+  }
+
+  .t-left-pane {
+    border-right: none;
+    border-bottom: 1px solid var(--t-border);
+  }
+
+  .t-right-pane {
+    min-height: 320px;
+  }
+}
