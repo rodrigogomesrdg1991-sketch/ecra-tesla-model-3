@@ -90,12 +90,16 @@ body {
 }
 
 .t-badge {
+  background: transparent;
+  color: var(--t-muted);
+  font-family: inherit;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid var(--t-border);
+  cursor: pointer;
 }
 
 .t-badge.active {
@@ -281,6 +285,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  z-index: 2;
 }
 
 .t-car-body {
@@ -358,6 +363,7 @@ body {
   border-radius: 10px;
   background: rgba(148, 163, 184, 0.3);
   border: 1px solid var(--t-border);
+  z-index: 2;
 }
 
 .t-cyclist {
@@ -372,6 +378,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  z-index: 2;
 }
 
 .t-entity-dot {
@@ -387,6 +394,7 @@ body {
   bottom: 10px;
   display: flex;
   gap: 8px;
+  z-index: 3;
 }
 
 .t-chip-btn {
@@ -564,30 +572,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Responsividade */
-@media (max-width: 900px) {
-  .tesla-shell {
-    aspect-ratio: auto;
-    min-height: 100vh;
-    border-radius: 0;
-  }
-
-  .t-main {
-    grid-template-columns: 1fr;
-  }
-
-  .t-left-pane {
-    border-right: none;
-    border-bottom: 1px solid var(--t-border);
-  }
-
-  .t-right-pane {
-    min-height: 320px;
-  }
-}
-/* =========================================================
-   ANIMAÇÃO DE FAIXAS CONFORME A VELOCIDADE
-   ========================================================= */
+/* Animação de faixas conforme a velocidade */
 .t-lane-dashes {
   position: absolute;
   bottom: 0;
@@ -643,9 +628,7 @@ body {
   z-index: 1;
 }
 
-/* =========================================================
-   MODO PRÉ-HIGHLAND (2017–2023)
-   ========================================================= */
+/* Modo Pré-Highland (2017–2023) */
 .tesla-shell[data-gen="pre-highland"] .t-dock {
   background: var(--t-pane-left);
   height: 62px;
@@ -670,4 +653,26 @@ body {
 .tesla-shell[data-gen="pre-highland"] .t-float-card {
   border-radius: 8px;
   backdrop-filter: blur(8px);
+}
+
+/* Responsividade */
+@media (max-width: 900px) {
+  .tesla-shell {
+    aspect-ratio: auto;
+    min-height: 100vh;
+    border-radius: 0;
+  }
+
+  .t-main {
+    grid-template-columns: 1fr;
+  }
+
+  .t-left-pane {
+    border-right: none;
+    border-bottom: 1px solid var(--t-border);
+  }
+
+  .t-right-pane {
+    min-height: 320px;
+  }
 }
