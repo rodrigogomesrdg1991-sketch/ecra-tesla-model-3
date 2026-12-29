@@ -53,8 +53,10 @@ body {
 .tesla-shell {
   width: 100%;
   max-width: 1360px;
-  aspect-ratio: 16 / 9;
-  min-height: 620px;
+  height: calc(100vh - 32px);
+  max-height: 820px;
+  min-height: 580px;
+  aspect-ratio: auto;
   background: var(--t-bg);
   border: 1px solid var(--t-border);
   border-radius: 18px;
@@ -171,7 +173,8 @@ body {
 
 .t-gear.active {
   color: var(--t-text);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--t-border);
 }
 
 /* Bateria */
@@ -262,13 +265,13 @@ body {
 }
 
 .t-lane-left {
-  left: 22%;
-  transform: rotate(16deg);
+  left: 34%;
+  transform: translateX(-50%) rotate(9deg);
 }
 
 .t-lane-right {
-  right: 22%;
-  transform: rotate(-16deg);
+  right: 34%;
+  transform: translateX(-50%) rotate(-9deg);
 }
 
 .t-stage.ap-on .t-lane {
@@ -500,7 +503,7 @@ body {
 }
 
 .t-media-card {
-  bottom: 18px;
+  bottom: 16px;
   left: 18px;
   right: 18px;
   max-width: 340px;
