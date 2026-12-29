@@ -585,3 +585,89 @@ body {
     min-height: 320px;
   }
 }
+/* =========================================================
+   ANIMAÇÃO DE FAIXAS CONFORME A VELOCIDADE
+   ========================================================= */
+.t-lane-dashes {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 110%;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 24px,
+    var(--t-road-line) 24px,
+    var(--t-road-line) 56px
+  );
+  background-size: 100% 56px;
+  opacity: 0.45;
+  animation: roadScroll var(--road-duration, 2s) linear infinite;
+  animation-play-state: paused;
+  pointer-events: none;
+}
+
+.t-stage.moving .t-lane-dashes {
+  animation-play-state: running;
+}
+
+.t-stage.ap-on .t-lane-dashes {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 24px,
+    var(--t-accent) 24px,
+    var(--t-accent) 56px
+  );
+  opacity: 0.85;
+}
+
+.t-stage.reverse .t-lane-dashes {
+  animation-direction: reverse;
+}
+
+@keyframes roadScroll {
+  from { background-position: 0 0; }
+  to { background-position: 0 56px; }
+}
+
+/* Canvas reservado para Three.js (.glb / .gltf) */
+.t-three-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* =========================================================
+   MODO PRÉ-HIGHLAND (2017–2023)
+   ========================================================= */
+.tesla-shell[data-gen="pre-highland"] .t-dock {
+  background: var(--t-pane-left);
+  height: 62px;
+}
+
+.tesla-shell[data-gen="pre-highland"] .t-gear-strip {
+  border-bottom: 1px solid var(--t-border);
+  padding-bottom: 8px;
+}
+
+.tesla-shell[data-gen="pre-highland"] .t-gear.active {
+  color: var(--t-accent);
+  background: transparent;
+  border-bottom: 2px solid var(--t-accent);
+  border-radius: 0;
+}
+
+.tesla-shell[data-gen="pre-highland"] .t-car-body {
+  border-radius: 20px 20px 14px 14px;
+}
+
+.tesla-shell[data-gen="pre-highland"] .t-float-card {
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+}
