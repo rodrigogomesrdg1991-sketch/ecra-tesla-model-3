@@ -9,6 +9,11 @@
   const shell = document.getElementById('tesla-shell');
   const genBtn = document.getElementById('t-gen-toggle');
 
+  let currentGear = 'P';
+  let climateTemp = 21.5;
+  let volume = 60;
+  let isPlaying = true;
+
   // Alternar modo Highland / Pré-Highland
   shell.setAttribute('data-gen', 'highland');
   genBtn.addEventListener('click', () => {
@@ -29,7 +34,7 @@
     }
   }
 
-  // Seletor de marcha (P, R, N, D) atualizado
+  // Seletor de marcha (P, R, N, D)
   document.querySelectorAll('.t-gear').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.t-gear').forEach((b) => b.classList.remove('active'));
@@ -39,7 +44,7 @@
     });
   });
 
-  // Simulador de velocidade atualizado
+  // Simulador de velocidade
   sliderEl.addEventListener('input', (e) => {
     const speed = Number(e.target.value);
     speedEl.textContent = speed;
@@ -58,10 +63,6 @@
     console.info('[Tesla HUD] Canvas Three.js pronto. Modelo alvo:', modelUrl);
     // Quando importar Three.js + GLTFLoader, instancie WebGLRenderer({ canvas, alpha: true }) aqui.
   };
-let currentGear = 'P';
-  let climateTemp = 21.5;
-  let volume = 60;
-  let isPlaying = true;
 
   // Relógio em tempo real
   function updateClock() {
@@ -78,24 +79,6 @@ let currentGear = 'P';
   document.getElementById('t-theme-toggle').addEventListener('click', () => {
     const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     root.setAttribute('data-theme', next);
-  });
-
-  // Seletor de marcha (P, R, N, D)
-  document.querySelectorAll('.t-gear').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.t-gear').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-    });
-  });
-
-  // Simulador de velocidade
-  sliderEl.addEventListener('input', (e) => {
-    const speed = Number(e.target.value);
-    speedEl.textContent = speed;
-    if (speed > 0) {
-      document.querySelectorAll('.t-gear').forEach((b) => b.classList.remove('active'));
-      document.querySelector('[data-gear="D"]').classList.add('active');
-    }
   });
 
   // Faróis
