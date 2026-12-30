@@ -3965,7 +3965,7 @@
       mapController.resize();
     });
     resizeObserver.observe(document.body);
-
+    resizeObserver.observe(document.getElementById('left-panel'));
     function initApp() {
       const savedSpotify = localStorage.getItem(SPOTIFY_STORAGE_KEY);
       if (savedSpotify) {
