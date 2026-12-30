@@ -708,6 +708,74 @@
           <span>📶</span><span>Conectividade</span>
         </button>
       </aside>
+
+      <!-- Coluna Direita: Cabeçalho + Conteúdo das Abas -->
+      <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800/80 flex items-center justify-between shrink-0">
+          <div>
+            <h2 id="car-modal-title" class="text-base font-semibold">Controlos</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Tesla Model 3 • Tesla UI V12.5</p>
+          </div>
+          <button onclick="closeAllModals()" class="p-2 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5 space-y-5">
+          <!-- Input oculto único para carregar tesla.glb -->
+          <input type="file" id="glb-file-input" accept=".glb,.gltf" class="hidden" onchange="handleGLBFile(event)" />
+
+          <!-- ABA 1: CONTROLOS -->
+          <div id="tab-panel-controls" class="car-tab-panel space-y-5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="toggleFrunk()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Frunk</button>
+              <button onclick="toggleTrunk()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Porta-malas</button>
+              <button onclick="toggleChargePort()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Porta Carga</button>
+              <button onclick="toggleLock()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Trancar</button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button onclick="toggleMirrors()" id="ctrl-mirrors" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
+                <span>🪞</span><span>Espelhos</span>
+              </button>
+              <button onclick="toggleChildLock()" id="ctrl-childlock" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
+                <span>🧒</span><span>Trava Infantil</span>
+              </button>
+              <button onclick="toggleSentry()" id="ctrl-sentry" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
+                <span>👁️</span><span>Sentinela</span>
+              </button>
+              <button onclick="openGloveboxPin()" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
+                <span>🗄️</span><span>Porta-luvas</span>
+              </button>
+            </div>
+
+            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div class="flex items-center justify-between text-xs font-medium mb-2">
+                <span>Brilho do Ecrã</span>
+                <span id="brightness-val" class="tabular-nums text-zinc-500 dark:text-zinc-400">100%</span>
+              </div>
+              <input type="range" min="35" max="100" value="100" class="tesla-slider w-full" oninput="setBrightness(this.value)" />
+            </div>
+
+            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-semibold">Modelo 3D Tesla Model 3 (.glb)</p>
+                <p id="glb-status-label" class="text-[11px] text-zinc-500 dark:text-zinc-400">Buscando tesla.glb salvo...</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="document.getElementById('glb-file-input').click()" class="px-3 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors">
+                  Carregar tesla.glb
+                </button>
+                <button id="btn-clear-glb" onclick="clearSavedGLB()" class="hidden px-3 py-1.5 rounded-xl bg-red-500/15 text-red-500 hover:bg-red-500/25 text-xs font-semibold transition-colors">
+                  Remover salvo
+                </button>
+                <button id="btn-rotate-glb" onclick="rotateCustomCar()" class="hidden px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold hover:opacity-90 transition-opacity">
+                  ↻ Girar 90°
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- ABA 2: DINÂMICA -->
           <div id="tab-panel-dynamics" class="car-tab-panel hidden space-y-5">
             <div>
@@ -905,21 +973,6 @@
               </div>
               <button onclick="toggleAutopilot()" class="px-3.5 py-1.5 rounded-xl bg-blue-500/15 text-blue-500 text-xs font-semibold hover:bg-blue-500/25 transition-colors">
                 Alternar
-              </button>
-            </div>
-          <div id="active-route-card" class="hidden mt-2 glass-panel bg-white/95 dark:bg-[#16181d]/95 border border-zinc-200 dark:border-zinc-700/80 rounded-2xl p-3 shadow-2xl">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-blue-500 animate-ping"></span>
-                  <p class="text-[10px] uppercase tracking-wider font-bold text-blue-500">Navegação Ativa</p>
-                </div>
-                <p id="route-dest-name" class="text-sm font-semibold mt-0.5">Supercharger V4</p>
-                <p id="route-next-step" class="text-xs font-medium text-blue-500 mt-0.5">↑ Siga em frente na via atual</p>
-                <p id="route-dest-info" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">14 min • 4,8 km • Chegada com 82%</p>
-              </div>
-              <button onclick="cancelNavigation()" class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-500 text-xs font-semibold hover:bg-red-500/25 transition-colors">
-                Sair
               </button>
             </div>
           </div>
@@ -3766,6 +3819,184 @@
       showToast('Ouvindo comando de voz...');
       rec.start();
     };
+
+    // =========================================================================
+    // 8. LOOP DE ANIMAÇÃO 60FPS / 30FPS ECO + INICIALIZAÇÃO
+    // =========================================================================
+    let lastTime = performance.now();
+    let lastRenderTime = 0;
+
+    controls.addEventListener('start', () => {
+      shouldLerpCamera = false;
+    });
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      // Limita para 30 FPS quando o Modo Térmico Android estiver ativo
+      if (state.ecoMode30fps && (now - lastRenderTime) < 33) return;
+      lastRenderTime = now;
+
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      let targetPower = 0;
+      if (state.realGpsMode) {
+        const diff = state.gpsTargetSpeed - state.speed;
+        updateSpeed(Math.max(0, state.speed + diff * Math.min(1, 3.5 * dt)));
+        targetPower = diff > 2 ? 0.55 : (diff < -2 ? -0.45 : (state.speed > 2 ? 0.2 : 0));
+      } else if (state.accelerating && (state.gear === 'D' || state.gear === 'R')) {
+        const maxS = state.gear === 'R' ? 25 : 140;
+        updateSpeed(Math.min(maxS, state.speed + 45 * dt));
+        targetPower = 0.85;
+      } else if (state.braking) {
+        updateSpeed(Math.max(0, state.speed - 75 * dt));
+        targetPower = state.speed > 0 ? -0.82 : 0;
+      } else if (state.gear === 'D' && state.speed > 2) {
+        targetPower = Math.min(0.42, (state.speed / 140) * 0.42);
+      }
+
+      state.powerLevel += (targetPower - state.powerLevel) * 7 * dt;
+      const barPos = document.getElementById('power-bar-pos');
+      const barNeg = document.getElementById('power-bar-neg');
+      if (barPos && barNeg) {
+        if (state.powerLevel >= 0) {
+          barPos.style.width = `${(state.powerLevel * 50).toFixed(1)}%`;
+          barNeg.style.width = '0%';
+        } else {
+          barNeg.style.width = `${(Math.abs(state.powerLevel) * 50).toFixed(1)}%`;
+          barPos.style.width = '0%';
+        }
+      }
+
+      // Intensidade da luz de freio
+      const isBrakingVisual = state.braking || state.powerLevel < -0.15;
+      taillightMat.color.setHex(isBrakingVisual ? 0xff2222 : 0xef4444);
+
+      // Animação articulada do modelo padrão e do Tesla Model 3 .GLB
+      const targetFrunkRot = state.frunkOpen ? -0.62 : 0;
+      frunkPivot.rotation.x += (targetFrunkRot - frunkPivot.rotation.x) * 8 * dt;
+      if (customParts.frunk) {
+        const baseFrunk = customParts.frunk.userData.baseRotX || 0;
+        const targetCustomFrunk = baseFrunk + (state.frunkOpen ? -0.58 : 0);
+        customParts.frunk.rotation.x += (targetCustomFrunk - customParts.frunk.rotation.x) * 8 * dt;
+      }
+
+      const targetTrunkRot = state.trunkOpen ? 0.72 : 0;
+      trunkPivot.rotation.x += (targetTrunkRot - trunkPivot.rotation.x) * 8 * dt;
+      if (customParts.trunk) {
+        const baseTrunk = customParts.trunk.userData.baseRotX || 0;
+        const targetCustomTrunk = baseTrunk + (state.trunkOpen ? 0.65 : 0);
+        customParts.trunk.rotation.x += (targetCustomTrunk - customParts.trunk.rotation.x) * 8 * dt;
+      }
+
+      const targetChargeRot = state.chargePortOpen ? -1.1 : 0;
+      chargeFlapPivot.rotation.y += (targetChargeRot - chargeFlapPivot.rotation.y) * 10 * dt;
+
+      const targetMirrorRot = state.mirrorsFolded ? 1.15 : 0;
+      leftMirrorPivot.rotation.y += (targetMirrorRot - leftMirrorPivot.rotation.y) * 10 * dt;
+      rightMirrorPivot.rotation.y += (-targetMirrorRot - rightMirrorPivot.rotation.y) * 10 * dt;
+
+      const directionSign = state.gear === 'R' ? -1 : 1;
+      const linearMetersPerSec = (state.speed / 3.6) * directionSign;
+
+      if (Math.abs(linearMetersPerSec) > 0.05) {
+        const wheelAngularVel = linearMetersPerSec / 0.34;
+        wheels.forEach(w => { w.rotation.x += wheelAngularVel * dt; });
+        customParts.wheels.forEach(w => {
+          const r = w.userData.radius || 0.34;
+          w.rotation.x += (linearMetersPerSec / r) * dt;
+        });
+
+        dashes.forEach(d => {
+          d.position.z -= linearMetersPerSec * dt;
+          if (d.position.z < -30) d.position.z += 60;
+          if (d.position.z > 30) d.position.z -= 60;
+        });
+
+        if (trafficGroup.visible) {
+          trafficCars.forEach(tc => {
+            tc.position.z -= (linearMetersPerSec - tc.userData.speedOffset) * dt;
+            if (tc.position.z < -28) tc.position.z = 32;
+            if (tc.position.z > 34) tc.position.z = -26;
+          });
+        }
+
+        state.tripDistance += (Math.abs(linearMetersPerSec) * dt) / 1000;
+        const tripEl = document.getElementById('trip-dist-val');
+        if (tripEl) tripEl.textContent = `${state.tripDistance.toFixed(1).replace('.', ',')} km`;
+
+        if (activeRouteCoords.length > 1 && state.gear === 'D' && !state.realGpsMode) {
+          routeProgressIndex += (state.speed / 3600) * dt * 18;
+          const idx = Math.floor(routeProgressIndex);
+          if (idx < activeRouteCoords.length - 1) {
+            const frac = routeProgressIndex - idx;
+            const p1 = activeRouteCoords[idx];
+            const p2 = activeRouteCoords[idx + 1];
+            currentCarLngLat = [
+              p1[0] + (p2[0] - p1[0]) * frac,
+              p1[1] + (p2[1] - p1[1]) * frac
+            ];
+            mapController.setCarPosition(currentCarLngLat);
+          }
+        }
+      }
+
+      if (shouldLerpCamera) {
+        camera.position.lerp(cameraLerpTarget, 4.5 * dt);
+        if (camera.position.distanceTo(cameraLerpTarget) < 0.04) {
+          shouldLerpCamera = false;
+        }
+      }
+
+      controls.update();
+      update3DPills();
+      renderer.render(scene, camera);
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      mapController.resize();
+    });
+    resizeObserver.observe(document.body);
+
+    function initApp() {
+      const savedSpotify = localStorage.getItem(SPOTIFY_STORAGE_KEY);
+      if (savedSpotify) {
+        const spIframe = document.getElementById('spotify-iframe');
+        if (spIframe) spIframe.src = savedSpotify;
+      }
+
+      const savedDock = localStorage.getItem('tesla_pinned_dock');
+      if (savedDock) {
+        try { state.pinnedDock = JSON.parse(savedDock); } catch (e) {}
+      }
+      applyPinnedDock();
+
+      setCarModalTab('controls');
+      setBottomCard(0);
+      setGear('P');
+      setHeadlights('auto');
+      renderTrack();
+      updateClock();
+      setInterval(updateClock, 10000);
+      applyAutoThemeByHour();
+      autoLoadTesla();
+      locateUser(false);
+      requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'complete') {
+      initApp();
+    } else {
+      window.addEventListener('load', initApp);
+    }
   </script>
 </body>
 </html>
