@@ -581,6 +581,13 @@
             </span>
           </button>
 
+          <button id="btn-voice-cmd" onclick="startVoiceCommand()" title="Comando de Voz (PT-BR)" class="hover:text-blue-400 transition-colors flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+              <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"></path>
+            </svg>
+          </button>
+
           <span id="digital-clock" class="tabular-nums font-semibold tracking-tight">--:--</span>
           <span class="opacity-85">24°C</span>
 
@@ -657,148 +664,208 @@
     <div id="modal-car" class="hidden fixed inset-x-3 bottom-20 top-6 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[92%] sm:max-w-[780px] sm:top-10 sm:bottom-20 z-[600] glass-panel bg-white/96 dark:bg-[#14161b]/96 border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-2xl flex overflow-hidden">
 
       <aside class="w-36 sm:w-52 bg-zinc-100/90 dark:bg-[#0e1014]/90 border-r border-zinc-200 dark:border-zinc-800/90 p-3 sm:p-4 flex flex-col gap-1 shrink-0 overflow-y-auto">
-        <p class="text-[10px] font-semibold uppercase tracking-widest text-zinc-400 px-3 pt-1 pb-2">Configurações</p>
-        <button onclick="setCarModalTab('controls')" id="tab-btn-controls" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
-          <span>⚙️</span><span>Controles</span>
+        <p class="text-[10px] font-semibold uppercase tracking-widest text-zinc-400 px-3 pt-1 pb-2">Controlos</p>
+        <button onclick="setCarModalTab('controls')" id="tab-btn-controls" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>⚙️</span><span>Controlos</span>
         </button>
-        <button onclick="setCarModalTab('driving')" id="tab-btn-driving" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
-          <span>🏎️</span><span>Condução</span>
+        <button onclick="setCarModalTab('dynamics')" id="tab-btn-dynamics" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>🏎️</span><span>Dinâmica</span>
         </button>
-        <button onclick="setCarModalTab('charging')" id="tab-btn-charging" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+        <button onclick="setCarModalTab('charging')" id="tab-btn-charging" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
           <span>⚡</span><span>Carregamento</span>
         </button>
-        <button onclick="setCarModalTab('lights')" id="tab-btn-lights" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+        <button onclick="setCarModalTab('autopilot')" id="tab-btn-autopilot" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>🛞</span><span>Autopilot</span>
+        </button>
+        <button onclick="setCarModalTab('locks')" id="tab-btn-locks" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>🔒</span><span>Bloqueios</span>
+        </button>
+        <button onclick="setCarModalTab('lights')" id="tab-btn-lights" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
           <span>💡</span><span>Luzes</span>
         </button>
-        <button onclick="setCarModalTab('display')" id="tab-btn-display" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
-          <span>🖥️</span><span>Ecrã & Android</span>
+        <button onclick="setCarModalTab('display')" id="tab-btn-display" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>🖥️</span><span>Ecrã</span>
         </button>
-        <button onclick="setCarModalTab('software')" id="tab-btn-software" class="car-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+        <button onclick="setCarModalTab('trips')" id="tab-btn-trips" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>📍</span><span>Viagens</span>
+        </button>
+        <button onclick="setCarModalTab('navigation')" id="tab-btn-navigation" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>🧭</span><span>Navegação</span>
+        </button>
+        <button onclick="setCarModalTab('safety')" id="tab-btn-safety" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>🛡️</span><span>Segurança</span>
+        </button>
+        <button onclick="setCarModalTab('security')" id="tab-btn-security" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>🚨</span><span>Proteção</span>
+        </button>
+        <button onclick="setCarModalTab('service')" id="tab-btn-service" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>🔧</span><span>Assistência</span>
+        </button>
+        <button onclick="setCarModalTab('software')" id="tab-btn-software" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
           <span>📦</span><span>Software & 3D</span>
         </button>
+        <button onclick="setCarModalTab('connectivity')" id="tab-btn-connectivity" class="car-tab-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-left transition-all">
+          <span>📶</span><span>Conectividade</span>
+        </button>
       </aside>
-
-      <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <div class="px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800/80 flex items-center justify-between shrink-0">
-          <div>
-            <h2 id="car-modal-title" class="text-base font-semibold">Controles</h2>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400">Tesla Model 3 • Tesla UI V12.5</p>
-          </div>
-          <button onclick="closeAllModals()" class="p-2 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
-
-        <div class="flex-1 overflow-y-auto p-5 space-y-5">
-          <input type="file" id="glb-file-input" accept=".glb,.gltf" class="hidden" onchange="handleGLBFile(event)" />
-
-          <!-- ABA 1: CONTROLES -->
-          <div id="tab-panel-controls" class="car-tab-panel space-y-5">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button onclick="toggleFrunk()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Frunk</button>
-              <button onclick="toggleTrunk()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Porta-malas</button>
-              <button onclick="toggleChargePort()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Porta Carga</button>
-              <button onclick="toggleLock()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Trancar</button>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2.5">
-              <button onclick="toggleMirrors()" id="ctrl-mirrors" class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M5 12l4-4M5 12l4 4"/></svg>
-                <span>Retrovisores</span>
-              </button>
-              <button onclick="toggleChildLock()" id="ctrl-childlock" class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>
-                <span>Trava Infantil</span>
-              </button>
-              <button onclick="toggleSentry()" id="ctrl-sentry" class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-                <span>Sentinela</span>
-              </button>
-            </div>
-
-            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
-              <div class="flex items-center justify-between text-xs font-medium mb-2">
-                <span>Brilho do Ecrã</span>
-                <span id="brightness-val" class="tabular-nums text-zinc-500 dark:text-zinc-400">100%</span>
+          <!-- ABA 2: DINÂMICA -->
+          <div id="tab-panel-dynamics" class="car-tab-panel hidden space-y-5">
+            <div>
+              <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Aceleração</p>
+              <div class="grid grid-cols-2 gap-1.5 bg-zinc-200/70 dark:bg-zinc-800/80 p-1 rounded-xl">
+                <button onclick="setDrivingOption('accel', 'chill')" id="accel-chill" class="py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all">Chill</button>
+                <button onclick="setDrivingOption('accel', 'sport')" id="accel-sport" class="py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all">Sport</button>
               </div>
-              <input type="range" min="20" max="100" value="100" class="tesla-slider w-full" oninput="setBrightness(this.value)" />
-            </div>
-
-            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p class="text-xs font-semibold">Modelo 3D Tesla Model 3 (.glb)</p>
-                <p id="glb-status-label" class="text-[11px] text-zinc-500 dark:text-zinc-400">Buscando tesla.glb salvo...</p>
-              </div>
-              <div class="flex items-center gap-2">
-            <span id="digital-clock" class="tabular-nums font-semibold tracking-tight">--:--</span>
-            <span class="opacity-85">24°C</span>
-            <button onclick="cycleDriverProfile()" id="btn-driver-profile" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/20 hover:bg-black/35 text-[11px] font-medium transition-colors" title="Trocar Perfil de Motorista">
-              <span>👤</span><span id="driver-profile-label">Perfil 1</span>
-            </button>
-          </div>
-          <!-- ABA 1: CONTROLES -->
-          <div id="tab-panel-controls" class="car-tab-panel space-y-5">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button onclick="toggleFrunk()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Frunk</button>
-              <button onclick="toggleTrunk()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Porta-malas</button>
-              <button onclick="toggleChargePort()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">Porta Carga</button>
-              <button onclick="openGloveboxPin()" class="py-3 px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 text-xs font-medium transition-all">🔒 Porta-luvas</button>
             </div>
 
             <div>
-              <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Limpadores de Para-brisa</p>
-              <div class="grid grid-cols-5 gap-1 bg-zinc-200/70 dark:bg-zinc-800/80 p-1 rounded-xl">
-                <button onclick="setWiper('off')" id="wiper-off" class="wiper-btn py-2 rounded-lg text-xs font-medium transition-all">Off</button>
-                <button onclick="setWiper('auto')" id="wiper-auto" class="wiper-btn py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 shadow-sm transition-all">Auto</button>
-                <button onclick="setWiper('I')" id="wiper-I" class="wiper-btn py-2 rounded-lg text-xs font-medium transition-all">I</button>
-                <button onclick="setWiper('II')" id="wiper-II" class="wiper-btn py-2 rounded-lg text-xs font-medium transition-all">II</button>
-                <button onclick="setWiper('III')" id="wiper-III" class="wiper-btn py-2 rounded-lg text-xs font-medium transition-all">III</button>
+              <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Peso da Direção</p>
+              <div class="grid grid-cols-3 gap-1.5 bg-zinc-200/70 dark:bg-zinc-800/80 p-1 rounded-xl">
+                <button onclick="setDrivingOption('steer', 'comfort')" id="steer-comfort" class="py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all">Conforto</button>
+                <button onclick="setDrivingOption('steer', 'standard')" id="steer-standard" class="py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-all">Padrão</button>
+                <button onclick="setDrivingOption('steer', 'sport')" id="steer-sport" class="py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 transition-all">Sport</button>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <button onclick="toggleMirrors()" id="ctrl-mirrors" class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M5 12l4-4M5 12l4 4"/></svg>
-                <span>Retrovisores</span>
-              </button>
-              <button onclick="toggleChildLock()" id="ctrl-childlock" class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>
-                <span>Trava Infantil</span>
-              </button>
-              <button onclick="toggleCarWash()" id="ctrl-carwash" class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
-                <span class="text-lg leading-none">🧽</span>
-                <span>Lavagem</span>
-              </button>
-              <button onclick="toggleSentry()" id="ctrl-sentry" class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-700/70 transition-all text-xs font-medium">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-                <span>Sentinela</span>
-              </button>
+            <div>
+              <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Travagem Regenerativa / Paragem</p>
+              <div class="grid grid-cols-3 gap-1.5 bg-zinc-200/70 dark:bg-zinc-800/80 p-1 rounded-xl">
+                <button onclick="showToast('Modo Deslizar ativado')" class="py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400">Deslizar</button>
+                <button onclick="showToast('Modo Rolar ativado')" class="py-2 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400">Rolar</button>
+                <button onclick="showToast('Modo Segurar (Hold) ativo')" class="py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm">Segurar</button>
+              </div>
             </div>
 
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Modo de Reboque</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Desativa assistências traseiras ao rebocar</p>
+              </div>
+              <button onclick="showToast('Modo de Reboque alternado')" class="px-3.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold">Alternar</button>
+            </div>
+          </div>
+
+          <!-- ABA 2.4: AUTOPILOT -->
+          <div id="tab-panel-autopilot" class="car-tab-panel hidden space-y-4">
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Autosteer (Beta)</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Mantém o veículo centralizado na faixa</p>
+              </div>
+              <button onclick="toggleAutopilot()" class="px-3.5 py-1.5 rounded-xl bg-blue-500/15 text-blue-500 text-xs font-semibold">Alternar</button>
+            </div>
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Velocímetro GPS Real</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Usa a velocidade e direção reais do tablet</p>
+              </div>
+              <button id="btn-toggle-real-gps" onclick="toggleRealGpsMode()" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold shrink-0">Ativar</button>
+            </div>
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Câmera IA — Detecção 3D</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Detecta carros e pessoas em tempo real</p>
+              </div>
+              <button id="btn-toggle-ai-cam" onclick="toggleAICamera()" class="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold shrink-0">Ativar</button>
+            </div>
+          </div>
+
+          <!-- ABA 2.5: BLOQUEIOS -->
+          <div id="tab-panel-locks" class="car-tab-panel hidden space-y-4">
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="toggleLock()" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">🔒 Trancar / Destrancar</button>
+              <button onclick="toggleChildLock()" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">🧒 Bloqueio Crianças</button>
+              <button onclick="showToast('Chave Móvel (Bluetooth) ativa')" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">📱 Chaves & Cartão</button>
+              <button onclick="openGloveboxPin()" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">🗄️ Porta-luvas (PIN)</button>
+            </div>
+          </div>
+
+          <!-- ABA 2.8: VIAGENS -->
+          <div id="tab-panel-trips" class="car-tab-panel hidden space-y-4">
+            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-4 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold">Viagem Atual</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">12,4 km • 18 min • 138 Wh/km</p>
+              </div>
+              <button onclick="state.tripDistance = 0; showToast('Odómetro da viagem reiniciado')" class="px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold">Zerar</button>
+            </div>
+            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-4">
+              <p class="text-xs font-semibold">Odómetro Total</p>
+              <p class="text-xl font-light tabular-nums mt-1">14.280 km</p>
+            </div>
+          </div>
+
+          <!-- ABA 2.9: NAVEGAÇÃO -->
+          <div id="tab-panel-navigation" class="car-tab-panel hidden space-y-4">
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Voz de Navegação (PT-BR)</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Instruções faladas passo a passo</p>
+              </div>
+              <button onclick="toggleNavMute()" class="px-3.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold">Alternar</button>
+            </div>
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Evitar Portagens / Pedágios</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Prioriza rotas gratuitas</p>
+              </div>
+              <button onclick="showToast('Preferência de rota atualizada')" class="px-3.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold">Alternar</button>
+            </div>
+          </div>
+
+          <!-- ABA 2.10: SEGURANÇA -->
+          <div id="tab-panel-safety" class="car-tab-panel hidden space-y-4">
             <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
               <div class="flex items-center justify-between text-xs font-medium mb-2">
-                <span>Brilho do Ecrã</span>
-                <span id="brightness-val" class="tabular-nums text-zinc-500 dark:text-zinc-400">100%</span>
+                <span>Limitador de Velocidade</span>
+                <span id="speed-limit-cfg-val" class="tabular-nums text-blue-500">120 km/h</span>
               </div>
-              <input type="range" min="20" max="100" value="100" class="tesla-slider w-full" oninput="setBrightness(this.value)" />
+              <input type="range" min="50" max="140" value="120" class="tesla-slider w-full" oninput="document.getElementById('speed-limit-cfg-val').textContent = this.value + ' km/h'" />
             </div>
-
-            <div class="bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
               <div>
-                <p class="text-xs font-semibold">Modelo 3D Tesla Model 3 (.glb)</p>
-                <p id="glb-status-label" class="text-[11px] text-zinc-500 dark:text-zinc-400">Buscando tesla.glb salvo...</p>
+                <p class="text-xs font-semibold">Controlos Parentais</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Restringe velocidade máxima e aceleração Chill</p>
               </div>
-              <div class="flex items-center gap-2">
-                <button onclick="document.getElementById('glb-file-input').click()" class="px-3 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors">
-                  Subir .glb
-                </button>
-                <button id="btn-clear-glb" onclick="clearSavedGLB()" class="hidden px-3 py-1.5 rounded-xl bg-red-500/15 text-red-500 text-xs font-semibold hover:bg-red-500/25 transition-colors">
-                  Remover salvo
-                </button>
-                <button id="btn-rotate-glb" onclick="rotateCustomCar()" class="hidden px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold hover:opacity-90">
-                  ↻ 90°
-                </button>
+              <button onclick="showToast('Controlos parentais alternados')" class="px-3.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-xs font-semibold">Alternar</button>
+            </div>
+          </div>
+
+          <!-- ABA 2.11: PROTEÇÃO -->
+          <div id="tab-panel-security" class="car-tab-panel hidden space-y-4">
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="toggleSentry()" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">👁️ Modo Sentinela</button>
+              <button onclick="openModal('modal-cameras')" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">📷 Dashcam</button>
+              <button onclick="openGloveboxPin()" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">🔑 PIN para Conduzir</button>
+              <button onclick="showToast('Ecrã pronto para desligar (modo repouso)')" class="p-3.5 rounded-2xl bg-red-500/15 text-red-500 text-xs font-semibold">⏻ Desligar</button>
+            </div>
+          </div>
+
+          <!-- ABA 2.12: ASSISTÊNCIA -->
+          <div id="tab-panel-service" class="car-tab-panel hidden space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="showToast('Abrindo Manual do Proprietário...')" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">📖 Manual</button>
+              <button onclick="showToast('Modo Reboque / Transporte ativo')" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">🚛 Reboque</button>
+              <button onclick="showToast('Ajuste de faróis calibrado')" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">🔦 Ajustar Faróis</button>
+              <button onclick="showToast('Sem alertas de manutenção pendentes')" class="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800/70 text-xs font-semibold">🧰 Manutenção</button>
+            </div>
+          </div>
+
+          <!-- ABA 2.14: CONECTIVIDADE -->
+          <div id="tab-panel-connectivity" class="car-tab-panel hidden space-y-4">
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Wi-Fi</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Conectado • Rede 5G Hotspot</p>
               </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[11px] font-semibold">Ativo</span>
+            </div>
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-800/60 rounded-2xl p-3.5">
+              <div>
+                <p class="text-xs font-semibold">Bluetooth</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Pronto para áudio e OBD-II</p>
+              </div>
+              <button onclick="showToast('A procurar dispositivos Bluetooth...')" class="px-3.5 py-1.5 rounded-xl bg-blue-500/15 text-blue-500 text-xs font-semibold">Procurar</button>
             </div>
           </div>
 
@@ -1650,7 +1717,7 @@
     scene.fog = new THREE.Fog(0x0d0f14, 11, 32);
 
     const PARK_CAM_POS = new THREE.Vector3(3.45, 2.05, 3.85);
-    const DRIVE_CAM_POS = new THREE.Vector3(0, 2.4, -5.25);
+    const DRIVE_CAM_POS = new THREE.Vector3(0, 3.15, -7.85);
     const cameraLerpTarget = PARK_CAM_POS.clone();
     let shouldLerpCamera = false;
 
@@ -1682,7 +1749,7 @@
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
     controls.minDistance = 3.0;
-    controls.maxDistance = 8.5;
+    controls.maxDistance = 12.0;
     controls.maxPolarAngle = Math.PI / 2 - 0.06;
     controls.target.set(0, 0.62, 0);
 
@@ -3034,12 +3101,20 @@
 
     window.setCarModalTab = (tabName) => {
       const titles = {
-        controls: 'Controles',
-        driving: 'Condução',
+        controls: 'Controlos',
+        dynamics: 'Dinâmica',
         charging: 'Carregamento',
+        autopilot: 'Autopilot',
+        locks: 'Bloqueios',
         lights: 'Luzes',
         display: 'Ecrã & Android',
-        software: 'Software & 3D'
+        trips: 'Viagens',
+        navigation: 'Navegação',
+        safety: 'Segurança',
+        security: 'Proteção',
+        service: 'Assistência',
+        software: 'Software & 3D',
+        connectivity: 'Conectividade'
       };
       const titleEl = document.getElementById('car-modal-title');
       if (titleEl) titleEl.textContent = titles[tabName] || 'Controles';
@@ -3646,179 +3721,51 @@
     // =========================================================================
     // 8. LOOP DE ANIMAÇÃO (60 FPS OU 30 FPS ECO)
     // =========================================================================
-    let lastTime = performance.now();
-
-    controls.addEventListener('start', () => {
-      shouldLerpCamera = false;
-    });
-
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const elapsed = now - lastTime;
-      if (state.ecoMode30fps && elapsed < 32) return;
-      const dt = Math.min(elapsed / 1000, 0.05);
-      lastTime = now;
-
-      let targetPower = 0;
-      if (state.realGpsMode) {
-        const diff = state.gpsTargetSpeed - state.speed;
-        if (Math.abs(diff) > 0.2) {
-          updateSpeed(state.speed + diff * 3.5 * dt);
-          targetPower = Math.max(-0.8, Math.min(0.8, diff / 30));
-        }
-      } else if (state.accelerating && (state.gear === 'D' || state.gear === 'R')) {
-        const maxS = state.gear === 'R' ? 25 : 140;
-        updateSpeed(Math.min(maxS, state.speed + 45 * dt));
-        targetPower = 0.85;
-      } else if (state.braking) {
-        updateSpeed(Math.max(0, state.speed - 75 * dt));
-        targetPower = state.speed > 0 ? -0.82 : 0;
-      } else if (state.gear === 'D' && state.speed > 2) {
-        targetPower = Math.min(0.42, (state.speed / 140) * 0.42);
+    // 5C. COMANDOS DE VOZ EM PORTUGUÊS (Web Speech API)
+    // =========================================================================
+    window.startVoiceCommand = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Reconhecimento de voz não suportado neste navegador');
+        return;
       }
+      const btn = document.getElementById('btn-voice-cmd');
+      if (btn) btn.classList.add('text-blue-500', 'animate-pulse');
 
-      state.powerLevel += (targetPower - state.powerLevel) * 7 * dt;
-      const barPos = document.getElementById('power-bar-pos');
-      const barNeg = document.getElementById('power-bar-neg');
-      if (barPos && barNeg) {
-        if (state.powerLevel >= 0) {
-          barPos.style.width = `${(state.powerLevel * 50).toFixed(1)}%`;
-          barNeg.style.width = '0%';
-        } else {
-          barPos.style.width = '0%';
-          barNeg.style.width = `${(Math.abs(state.powerLevel) * 50).toFixed(1)}%`;
-        }
-      }
+      const rec = new SR();
+      rec.lang = 'pt-BR';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
 
-      // Luz de freio real no 3D (intensifica em vermelho ao frear ou regenerar)
-      const isBrakingVisual = state.braking || state.powerLevel < -0.15;
-      taillightMat.color.setHex(isBrakingVisual ? 0xff1e1e : 0xb91c1c);
-      if (customParts.frunk) {
-        const baseFrunk = customParts.frunk.userData.baseRotX || 0;
-        const targetCustomFrunk = baseFrunk + (state.frunkOpen ? -0.58 : 0);
-        customParts.frunk.rotation.x += (targetCustomFrunk - customParts.frunk.rotation.x) * 8 * dt;
-      }
-
-      const targetTrunkRot = state.trunkOpen ? 0.72 : 0;
-      trunkPivot.rotation.x += (targetTrunkRot - trunkPivot.rotation.x) * 8 * dt;
-      if (customParts.trunk) {
-        const baseTrunk = customParts.trunk.userData.baseRotX || 0;
-        const targetCustomTrunk = baseTrunk + (state.trunkOpen ? 0.65 : 0);
-        customParts.trunk.rotation.x += (targetCustomTrunk - customParts.trunk.rotation.x) * 8 * dt;
-      }
-
-      const targetChargeRot = state.chargePortOpen ? -1.1 : 0;
-      chargeFlapPivot.rotation.y += (targetChargeRot - chargeFlapPivot.rotation.y) * 10 * dt;
-
-      const targetMirrorRot = state.mirrorsFolded ? 1.15 : 0;
-      leftMirrorPivot.rotation.y += (targetMirrorRot - leftMirrorPivot.rotation.y) * 10 * dt;
-      rightMirrorPivot.rotation.y += (-targetMirrorRot - rightMirrorPivot.rotation.y) * 10 * dt;
-
-      // Rotação das rodas, pista infinita e tráfego
-      const directionSign = state.gear === 'R' ? -1 : 1;
-      const linearMetersPerSec = (state.speed / 3.6) * directionSign;
-
-      if (Math.abs(linearMetersPerSec) > 0.05) {
-        const wheelAngularVel = linearMetersPerSec / 0.34;
-        wheels.forEach(w => { w.rotation.x += wheelAngularVel * dt; });
-        customParts.wheels.forEach(w => {
-          const r = w.userData.radius || 0.34;
-          w.rotation.x += (linearMetersPerSec / r) * dt;
-        });
-
-        dashes.forEach(d => {
-          d.position.z -= linearMetersPerSec * dt;
-          if (d.position.z < -30) d.position.z += 60;
-          if (d.position.z > 30) d.position.z -= 60;
-        });
-
-        if (trafficGroup.visible) {
-          trafficCars.forEach(tc => {
-            tc.position.z -= (linearMetersPerSec - tc.userData.speedOffset) * dt;
-            if (tc.position.z < -28) tc.position.z = 32;
-            if (tc.position.z > 34) tc.position.z = -26;
-          });
-        }
-
-        state.tripDistance += (Math.abs(linearMetersPerSec) * dt) / 1000;
-        const tripEl = document.getElementById('trip-dist-val');
-        if (tripEl) tripEl.textContent = `${state.tripDistance.toFixed(1).replace('.', ',')} km`;
-
-        if (!state.realGpsMode && activeRouteCoords.length > 1 && state.gear === 'D') {
-          routeProgressIndex += (state.speed / 3600) * dt * 18;
-          const idx = Math.floor(routeProgressIndex);
-          if (idx < activeRouteCoords.length - 1) {
-            const frac = routeProgressIndex - idx;
-            const p1 = activeRouteCoords[idx];
-            const p2 = activeRouteCoords[idx + 1];
-            currentCarLngLat = [
-              p1[0] + (p2[0] - p1[0]) * frac,
-              p1[1] + (p2[1] - p1[1]) * frac
-            ];
-            mapController.setCarPosition(currentCarLngLat);
+      rec.onresult = (event) => {
+        const cmd = (event.results[0][0].transcript || '').toLowerCase();
+        showToast(`🎤 "${cmd}"`);
+        if (cmd.includes('frunk') || cmd.includes('capô')) toggleFrunk();
+        else if (cmd.includes('porta-malas') || cmd.includes('mala')) toggleTrunk();
+        else if (cmd.includes('trancar') || cmd.includes('travar')) { if (!state.locked) toggleLock(); }
+        else if (cmd.includes('destrancar') || cmd.includes('destravar')) { if (state.locked) toggleLock(); }
+        else if (cmd.includes('casa')) navigateTo('casa');
+        else if (cmd.includes('trabalho')) navigateTo('trabalho');
+        else if (cmd.includes('carregador') || cmd.includes('supercharger')) navigateTo('supercharger');
+        else if (cmd.includes('escuro') || cmd.includes('noite')) { if (!state.darkMode) toggleTheme(); }
+        else if (cmd.includes('claro') || cmd.includes('dia')) { if (state.darkMode) toggleTheme(); }
+        else if (cmd.includes('sentinela')) toggleSentry();
+        else if (cmd.includes('música') || cmd.includes('tocar') || cmd.includes('pausar')) togglePlay();
+        else if (cmd.includes('próxima')) nextTrack();
+        else {
+          const tempMatch = cmd.match(/(\d{2})/);
+          if (tempMatch && (cmd.includes('graus') || cmd.includes('temperatura') || cmd.includes('ar'))) {
+            state.tempDriver = Math.min(28, Math.max(16, Number(tempMatch[1])));
+            document.getElementById('temp-driver').textContent = `${state.tempDriver.toFixed(1)}°`;
+            showToast(`Temperatura ajustada para ${state.tempDriver.toFixed(1)}°C`);
           }
         }
-      }
-
-      if (shouldLerpCamera) {
-        camera.position.lerp(cameraLerpTarget, 4.5 * dt);
-        if (camera.position.distanceTo(cameraLerpTarget) < 0.04) {
-          shouldLerpCamera = false;
-        }
-      }
-
-      controls.update();
-      update3DPills();
-      renderer.render(scene, camera);
-    }
-
-    const resizeObserver = new ResizeObserver(() => {
-      const w = container.clientWidth;
-      const h = container.clientHeight;
-      if (w > 0 && h > 0) {
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
-      }
-      mapController.resize();
-    });
-    resizeObserver.observe(document.body);
-
-    function initApp() {
-      const savedSpotify = localStorage.getItem(SPOTIFY_STORAGE_KEY);
-      if (savedSpotify) {
-        const iframe = document.getElementById('spotify-iframe');
-        if (iframe) iframe.src = savedSpotify;
-      }
-
-      const bridge = nativeBridge();
-      if (state.tempDriver !== undefined) {
-        const cabEl = document.getElementById('climate-cabin-temp');
-        if (cabEl) cabEl.textContent = `${state.tempDriver.toFixed(1)}°C`;
-      }
-      const savedDock = localStorage.getItem('tesla_pinned_dock');
-      if (savedDock) {
-        try { state.pinnedDock = JSON.parse(savedDock); } catch (e) {}
-      }
-      applyPinnedDock();
-      setCarModalTab('controls');
-      setBottomCard(0);
-      setGear('P');
-      setHeadlights('auto');
-      renderTrack();
-      updateClock();
-      applyAutoThemeByHour();
-      setInterval(() => { updateClock(); applyAutoThemeByHour(); }, 10000);
-      autoLoadTesla();
-      locateUser(false);
-      requestAnimationFrame(animate);
-    }
-
-    if (document.readyState === 'complete') {
-      initApp();
-    } else {
-      window.addEventListener('load', initApp);
-    }
+      };
+      rec.onerror = () => showToast('Não consegui ouvir o comando');
+      rec.onend = () => { if (btn) btn.classList.remove('text-blue-500', 'animate-pulse'); };
+      showToast('Ouvindo comando de voz...');
+      rec.start();
+    };
   </script>
 </body>
 </html>
